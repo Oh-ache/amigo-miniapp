@@ -146,9 +146,9 @@ Page({
     // 获取页面元素
     const query = wx.createSelectorQuery()
 
-    // 获取蓝牙和WiFi的tab-item元素
-    const bluetoothTab = query.select('.tab-item:nth-child(1)')
-    const wifiTab = query.select('.tab-item:nth-child(2)')
+    // 获取蓝牙和WiFi的tab-item元素（通过data-tab属性）
+    const bluetoothTab = query.select('[data-tab="0"]')
+    const wifiTab = query.select('[data-tab="1"]')
 
     // 获取蓝牙和WiFi的连接内容元素
     const bluetoothContent = query.select('#bluetoothContent')
