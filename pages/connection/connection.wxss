@@ -1,0 +1,382 @@
+/* 连接页面样式 */
+.container {
+  padding: 0;
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+/* 连接方式选择 */
+.connection-tabs {
+  display: flex;
+  background-color: #fff;
+  border-bottom: 1rpx solid #e5e5e5;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: 100rpx;
+  align-items: center;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  font-size: 32rpx;
+  color: #666;
+  position: relative;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.tab-item.active {
+  color: #667eea !important;
+  font-weight: bold;
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80rpx;
+  height: 4rpx;
+  background-color: #667eea;
+  border-radius: 2rpx 2rpx 0 0;
+}
+
+/* 连接内容区域 */
+.connection-content {
+  padding: 130rpx 0 20rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: block; /* 默认显示 */
+}
+
+.connection-content.hidden {
+  display: none !important; /* 隐藏内容 */
+}
+
+.connection-content.active {
+  display: block !important; /* 显示内容 */
+}
+
+.bluetooth-section, .wifi-section {
+  background-color: #fff;
+  border-radius: 0;
+  padding: 0 20rpx 20rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+}
+
+/* 顶部操作栏 */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 25rpx 0;
+  background-color: #f8f8f8;
+  border-bottom: 1rpx solid #e5e5e5;
+  margin-bottom: 30rpx;
+}
+
+.left-section {
+  display: flex;
+  align-items: center;
+}
+
+.right-section {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.refresh-btn {
+  background-color: #667eea;
+  color: #fff;
+  border-radius: 50rpx;
+  padding: 12rpx 20rpx;
+  font-size: 26rpx;
+  font-weight: bold;
+  width: 100rpx;
+  text-align: center;
+}
+
+.refresh-btn:disabled {
+  background-color: #ccc;
+  color: #999;
+}
+
+.refresh-btn::after {
+  border: none;
+}
+
+.selector-header {
+  padding: 10rpx 15rpx;
+  background-color: #f8f8f8;
+  border: 1rpx solid #e5e5e5;
+  border-radius: 10rpx;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-right: 20rpx;
+}
+
+.selector-header.expanded {
+  border-color: #667eea;
+  background-color: #f0f5ff;
+}
+
+.arrow {
+  font-size: 24rpx;
+  color: #666;
+  transition: transform 0.3s ease;
+}
+
+.selector-header.expanded .arrow {
+  transform: rotate(180deg);
+}
+
+.selected-device {
+  font-size: 28rpx;
+  color: #666;
+  min-width: 150rpx;
+}
+
+.device-name {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: #333;
+}
+
+/* 蓝牙选择器 */
+.bluetooth-selector {
+  margin-bottom: 30rpx;
+}
+
+.bluetooth-list {
+  background-color: #fff;
+  border: 1rpx solid #e5e5e5;
+  border-top: none;
+  border-radius: 0 0 10rpx 10rpx;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.bluetooth-list.expanded {
+  max-height: 600rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20rpx;
+  padding: 0 20rpx;
+}
+
+.device-list {
+  padding: 0 20rpx 20rpx;
+}
+
+.device-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx;
+  border: 1rpx solid #e5e5e5;
+  border-radius: 10rpx;
+  margin-bottom: 15rpx;
+  transition: all 0.3s ease;
+}
+
+.device-item.selected {
+  background-color: #f0f5ff;
+  border-color: #667eea;
+}
+
+.device-info {
+  flex: 1;
+}
+
+.device-id {
+  font-size: 24rpx;
+  color: #666;
+  display: block;
+}
+
+.device-status {
+  margin-left: 20rpx;
+}
+
+.rssi {
+  font-size: 24rpx;
+  color: #999;
+}
+
+/* WiFi账号密码输入区域容器 */
+.input-section-container {
+  margin: 30rpx 20rpx;
+  background-color: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+/* WiFi账号密码输入区域 */
+.input-section {
+  padding: 20rpx;
+  margin-bottom: 30rpx;
+}
+
+.input-group {
+  margin-bottom: 20rpx;
+}
+
+.input-item {
+  margin-bottom: 20rpx;
+}
+
+.input-label {
+  font-size: 28rpx;
+  color: #333;
+  margin-bottom: 10rpx;
+  display: block;
+}
+
+.input-field {
+  width: 100%;
+  padding: 30rpx;
+  border: 1rpx solid #e5e5e5;
+  border-radius: 10rpx;
+  font-size: 30rpx;
+  color: #333;
+  box-sizing: border-box;
+  height: 100rpx;
+  line-height: 40rpx;
+}
+
+.input-field:focus {
+  border-color: #667eea;
+}
+
+.submit-btn-section {
+  margin-bottom: 30rpx;
+}
+
+.submit-btn {
+  width: 100%;
+  background-color: #667eea;
+  color: #fff;
+  border-radius: 50rpx;
+  padding: 25rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+}
+
+.submit-btn:disabled {
+  background-color: #ccc;
+  color: #999;
+}
+
+.submit-btn::after {
+  border: none;
+}
+
+.no-devices {
+  text-align: center;
+  padding: 60rpx 0;
+  color: #999;
+  font-size: 28rpx;
+}
+
+.no-devices-text {
+  color: #999;
+  font-size: 28rpx;
+}
+
+.wifi-section {
+  margin-top: 20rpx;
+}
+
+.info-text {
+  text-align: center;
+  padding: 20rpx 0;
+  color: #999;
+  font-size: 28rpx;
+}
+
+/* 响应式设计 */
+@media screen and (max-width: 375px) {
+  .connection-tabs {
+    height: 90rpx;
+  }
+
+  .connection-content {
+    padding: 120rpx 0 15rpx;
+  }
+
+  .tab-item {
+    font-size: 30rpx;
+  }
+
+  .bluetooth-section, .wifi-section {
+    padding: 0 15rpx 15rpx;
+  }
+
+  .top-bar {
+    padding: 20rpx 0;
+  }
+
+  .refresh-btn {
+    padding: 12rpx 20rpx;
+    font-size: 26rpx;
+  }
+
+  .device-name {
+    font-size: 28rpx;
+  }
+
+  .device-id {
+    font-size: 22rpx;
+  }
+
+  .rssi {
+    font-size: 22rpx;
+  }
+
+  .input-field {
+    font-size: 28rpx;
+    padding: 20rpx;
+    height: 70rpx;
+    line-height: 35rpx;
+  }
+
+  .refresh-btn, .submit-btn {
+    font-size: 30rpx;
+    padding: 18rpx;
+  }
+}
+
+/* 平板设备适配 */
+@media screen and (min-width: 768px) {
+  .input-field {
+    font-size: 32rpx;
+    padding: 30rpx;
+    height: 90rpx;
+    line-height: 45rpx;
+  }
+
+  .device-name {
+    font-size: 30rpx;
+  }
+
+  .refresh-btn {
+    font-size: 30rpx;
+    padding: 18rpx 30rpx;
+  }
+}
+

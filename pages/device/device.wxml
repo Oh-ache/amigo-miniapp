@@ -1,0 +1,24 @@
+<view class="container">
+  <view class="header">
+    <text class="title">设备</text>
+    <text class="subtitle">管理您的智能设备</text>
+  </view>
+
+  <view class="device-list">
+    <view class="device-item" wx:for="{{devices}}" wx:key="id" bindtap="onDeviceClick" data-id="{{item.id}}">
+      <view class="device-icon">{{item.icon}}</view>
+      <view class="device-info">
+        <text class="device-name">{{item.name}}</text>
+        <text class="device-status">{{item.status}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="add-device" bindtap="addDevice">
+    <view class="add-btn">
+      <text class="add-icon">+</text>
+      <text class="add-text">添加设备</text>
+    </view>
+  </view>
+</view>
+

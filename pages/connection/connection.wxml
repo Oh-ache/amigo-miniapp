@@ -1,0 +1,93 @@
+<view class="container">
+  <!-- 连接方式选择 -->
+  <view class="connection-tabs">
+    <view class="tab-item {{currentTab === 0 ? 'active' : ''}}" bindtap="switchTab" data-tab="0">
+      <text>蓝牙连接</text>
+    </view>
+    <view class="tab-item {{currentTab === 1 ? 'active' : ''}}" bindtap="switchTab" data-tab="1">
+      <text>WiFi连接</text>
+    </view>
+  </view>
+
+  <!-- 蓝牙连接内容 -->
+  <view class="connection-content {{currentTab === 0 ? 'active' : 'hidden'}}" id="bluetoothContent">
+    <view class="bluetooth-section">
+      <!-- 顶部操作栏 -->
+      <view class="top-bar">
+        <view class="left-section">
+          <view class="selector-header {{isBluetoothListExpanded ? 'expanded' : ''}}" bindtap="toggleBluetoothList">
+            <text class="arrow">{{isBluetoothListExpanded ? '▼' : '▲'}}</text>
+          </view>
+          <view class="selected-device">
+            <text class="device-name">{{selectedBluetoothDevice ? selectedBluetoothDevice.name : '蓝牙未选择'}}</text>
+          </view>
+        </view>
+        <view class="right-section">
+          <button class="refresh-btn" bindtap="refreshBluetoothList" disabled="{{isScanning}}">
+            <text class="btn-text">{{isScanning ? '搜索中...' : '刷新'}}</text>
+          </button>
+        </view>
+      </view>
+
+      <!-- 蓝牙列表 -->
+      <view class="bluetooth-list {{isBluetoothListExpanded ? 'expanded' : ''}}" wx:if="{{bluetoothDevices.length > 0}}">
+        <view class="section-title">已扫描到的设备</view>
+        <view class="device-list">
+          <scroll-view scroll-y="true" style="height: 400rpx;">
+            <view class="device-item {{selectedBluetoothDevice && item.deviceId === selectedBluetoothDevice.deviceId ? 'selected' : ''}}"
+                  wx:for="{{bluetoothDevices}}"
+                  wx:key="deviceId"
+                  bindtap="selectBluetoothDevice"
+                  data-device="{{item}}">
+              <view class="device-info">
+                <text class="device-name">{{item.name || '未知设备'}}</text>
+                <text class="device-id">{{item.deviceId}}</text>
+              </view>
+              <view class="device-status">
+                <text class="rssi">{{item.RSSI}} dBm</text>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+      </view>
+
+      <!-- 无设备提示 -->
+      <view class="no-devices" wx:if="{{!isScanning && bluetoothDevices.length === 0}}">
+        <text class="no-devices-text">暂无蓝牙设备，请点击刷新按钮</text>
+      </view>
+    </view>
+
+    <!-- WiFi账号密码输入区域 -->
+    <view class="input-section-container" wx:if="{{selectedBluetoothDevice}}">
+      <view class="input-section">
+        <view class="section-title">无线账号密码</view>
+        <view class="input-group">
+          <view class="input-item">
+            <text class="input-label">WiFi账号</text>
+            <input class="input-field" placeholder="请输入WiFi账号" value="{{wifiSSID}}" bindinput="onInputChange" data-field="wifiSSID" />
+          </view>
+          <view class="input-item">
+            <text class="input-label">WiFi密码</text>
+            <input class="input-field" type="password" placeholder="请输入WiFi密码" value="{{wifiPassword}}" bindinput="onInputChange" data-field="wifiPassword" />
+          </view>
+        </view>
+        <view class="submit-btn-section">
+          <button class="submit-btn" bindtap="sendWiFiInfo" disabled="{{!wifiSSID || !wifiPassword}}">
+            <text class="btn-text">提交</text>
+          </button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- WiFi连接内容 -->
+  <view class="connection-content {{currentTab === 1 ? 'active' : 'hidden'}}" id="wifiContent">
+    <view class="wifi-section">
+      <view class="section-title">WiFi连接</view>
+      <view class="info-text">
+        <text>123</text>
+      </view>
+    </view>
+  </view>
+</view>
+

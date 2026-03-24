@@ -1,0 +1,101 @@
+/* login.wxss */
+@import "/colorui/main.wxss";
+@import "/colorui/icon.wxss";
+
+.container {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40rpx 30rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 顶部logo区域 */
+.logo-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 100rpx;
+}
+
+.logo-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.logo {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  margin-bottom: 30rpx;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.app-name {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: white;
+  margin-bottom: 15rpx;
+}
+
+.app-desc {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 登录内容区域 */
+.login-content {
+  padding: 0;
+  width: 100%;
+  max-width: 400rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 授权登录按钮样式 */
+.auth-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50rpx;
+  padding: 25rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  box-shadow: 0 5rpx 20rpx rgba(102, 126, 234, 0.4);
+}
+
+.auth-btn::after {
+  border: none;
+}
+
+/* 按钮文字样式 */
+.btn-text {
+  font-weight: bold;
+}
+
+/* 响应式设计 */
+@media screen and (max-width: 375px) {
+  .container {
+    padding: 30rpx 20rpx;
+  }
+
+  .logo-section {
+    margin-bottom: 80rpx;
+  }
+
+  .logo {
+    width: 140rpx;
+    height: 140rpx;
+  }
+
+  .login-content {
+    padding: 40rpx 30rpx;
+    max-width: 350rpx;
+  }
+}
+

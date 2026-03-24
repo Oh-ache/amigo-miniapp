@@ -1,0 +1,463 @@
+// connection.js
+Page({
+  /**
+   * 页面的初始数据
+   */
+  data: {
+    currentTab: 0, // 0:蓝牙连接 1:WiFi连接
+    isScanning: false, // 是否正在扫描蓝牙设备
+    bluetoothDevices: [], // 蓝牙设备列表
+    selectedBluetoothDevice: null, // 选中的蓝牙设备
+    isBluetoothListExpanded: false, // 蓝牙列表是否展开
+    wifiSSID: '', // WiFi账号
+    wifiPassword: '', // WiFi密码
+    isConnected: false, // 是否已连接到蓝牙设备
+    isSending: false, // 是否正在发送数据
+    isBluetoothAdapterOpen: false // 蓝牙适配器是否已开启
+  },
+
+  /**
+   * 生命周期函数--监听页面加载
+   */
+  onLoad(options) {
+    // 初始化页面数据
+    this.initPage()
+  },
+
+  /**
+   * 生命周期函数--监听页面初次渲染完成
+   */
+  onReady() {
+
+  },
+
+  /**
+   * 生命周期函数--监听页面显示
+   */
+  onShow() {
+    // 页面显示时检查蓝牙适配器状态
+    this.checkBluetoothAdapter()
+  },
+
+  /**
+   * 生命周期函数--监听页面隐藏
+   */
+  onHide() {
+
+  },
+
+  /**
+   * 生命周期函数--监听页面卸载
+   */
+  onUnload() {
+    // 页面卸载时关闭蓝牙连接
+    this.closeBluetoothConnection()
+  },
+
+  /**
+   * 页面相关事件处理函数--监听用户下拉动作
+   */
+  onPullDownRefresh() {
+    // 刷新页面数据
+    this.initPage()
+  },
+
+  /**
+   * 页面上拉触底事件的处理函数
+   */
+  onReachBottom() {
+
+  },
+
+  /**
+   * 初始化页面数据
+   */
+  initPage() {
+    this.setData({
+      currentTab: 0,
+      isScanning: false,
+      bluetoothDevices: [],
+      selectedBluetoothDevice: null,
+      isBluetoothListExpanded: false,
+      wifiSSID: '',
+      wifiPassword: '',
+      isConnected: false,
+      isSending: false,
+      isBluetoothAdapterOpen: false
+    })
+  },
+
+  /**
+   * 检查蓝牙适配器状态
+   */
+  checkBluetoothAdapter() {
+    // 检查蓝牙适配器状态
+    wx.getBluetoothAdapterState({
+      success: (res) => {
+        console.log('蓝牙适配器状态:', res)
+        this.setData({
+          isBluetoothAdapterOpen: res.available
+        })
+      },
+      fail: (err) => {
+        console.error('检查蓝牙适配器状态失败:', err)
+        this.setData({
+          isBluetoothAdapterOpen: false
+        })
+      }
+    })
+  },
+
+  /**
+   * 打开蓝牙适配器
+   */
+  openBluetoothAdapter() {
+    wx.openBluetoothAdapter({
+      success: () => {
+        console.log('蓝牙适配器已开启')
+        this.setData({
+          isBluetoothAdapterOpen: true
+        })
+        // 蓝牙适配器开启成功后，自动刷新蓝牙列表
+        this.refreshBluetoothList()
+      },
+      fail: (err) => {
+        console.error('打开蓝牙适配器失败:', err)
+        wx.showToast({
+          title: '请开启蓝牙权限',
+          icon: 'none'
+        })
+      }
+    })
+  },
+
+  /**
+   * 切换tab
+   */
+  switchTab(e) {
+    const tab = e.currentTarget.dataset.tab
+
+    this.setData({
+      currentTab: tab
+    })
+
+    // 检查蓝牙适配器状态
+    if (tab === 0) {
+      this.checkBluetoothAdapter()
+    }
+  },
+
+  /**
+   * 刷新蓝牙设备列表
+   */
+  refreshBluetoothList() {
+    // 检查蓝牙适配器是否已开启
+    if (!this.data.isBluetoothAdapterOpen) {
+      this.openBluetoothAdapter()
+      return
+    }
+
+    // 开始扫描蓝牙设备
+    this.setData({
+      isScanning: true,
+      bluetoothDevices: [],
+      selectedBluetoothDevice: null,
+      isConnected: false,
+      isBluetoothListExpanded: false
+    })
+
+    // 停止之前的扫描（如果有）
+    wx.stopBluetoothDevicesDiscovery()
+
+    // 开始扫描蓝牙设备
+    wx.startBluetoothDevicesDiscovery({
+      services: [], // 空数组表示扫描所有蓝牙设备
+      allowDuplicatesKey: false, // 不允许重复上报同一设备
+      success: () => {
+        console.log('开始扫描蓝牙设备')
+
+        // 设置定时器，5秒后停止扫描
+        setTimeout(() => {
+          this.stopBluetoothDiscovery()
+        }, 5000)
+
+        // 监听蓝牙设备发现事件
+        wx.onBluetoothDeviceFound((res) => {
+          console.log('发现蓝牙设备:', res)
+
+          const devices = res.devices.filter(device => {
+            // 简化过滤条件，只过滤掉无效设备
+            return device && device.deviceId && !this.isDeviceDuplicate(device.deviceId)
+          })
+
+          // 添加到设备列表
+          if (devices.length > 0) {
+            this.setData({
+              bluetoothDevices: [...this.data.bluetoothDevices, ...devices]
+            })
+            console.log('当前设备列表:', this.data.bluetoothDevices)
+          }
+        })
+      },
+      fail: (err) => {
+        console.error('开始扫描蓝牙设备失败:', err)
+        this.setData({
+          isScanning: false
+        })
+        wx.showToast({
+          title: '扫描失败',
+          icon: 'none'
+        })
+      }
+    })
+  },
+
+  /**
+   * 停止蓝牙扫描
+   */
+  stopBluetoothDiscovery() {
+    wx.stopBluetoothDevicesDiscovery({
+      success: () => {
+        console.log('停止扫描蓝牙设备')
+        this.setData({
+          isScanning: false
+        })
+
+        if (this.data.bluetoothDevices.length === 0) {
+          wx.showToast({
+            title: '未找到蓝牙设备',
+            icon: 'none'
+          })
+        } else {
+          console.log('扫描到的设备数量:', this.data.bluetoothDevices.length)
+          console.log('设备列表:', this.data.bluetoothDevices)
+        }
+      },
+      fail: (err) => {
+        console.error('停止扫描蓝牙设备失败:', err)
+        this.setData({
+          isScanning: false
+        })
+      }
+    })
+  },
+
+  /**
+   * 检查设备是否已存在于列表中
+   */
+  isDeviceDuplicate(deviceId) {
+    return this.data.bluetoothDevices.some(device => device.deviceId === deviceId)
+  },
+
+  /**
+   * 切换蓝牙列表展开/收缩
+   */
+  toggleBluetoothList() {
+    // 如果没有设备列表，不允许展开
+    if (this.data.bluetoothDevices.length === 0) {
+      wx.showToast({
+        title: '暂无蓝牙设备，请先刷新',
+        icon: 'none'
+      })
+      return
+    }
+
+    this.setData({
+      isBluetoothListExpanded: !this.data.isBluetoothListExpanded
+    })
+  },
+
+  /**
+   * 选择蓝牙设备
+   */
+  selectBluetoothDevice(e) {
+    const device = e.currentTarget.dataset.device
+    console.log('选择的蓝牙设备:', device)
+
+    // 更新选中的蓝牙设备名称
+    this.setData({
+      selectedBluetoothDevice: device,
+      isBluetoothListExpanded: false // 连接成功后收起列表
+    })
+
+    console.log('更新后的选中设备:', this.data.selectedBluetoothDevice)
+
+    // 连接到选中的蓝牙设备
+    this.connectToBluetoothDevice(device)
+  },
+
+  /**
+   * 连接到蓝牙设备
+   */
+  connectToBluetoothDevice(device) {
+    // 停止扫描
+    if (this.data.isScanning) {
+      this.stopBluetoothDiscovery()
+    }
+
+    // 连接到蓝牙设备
+    wx.createBLEConnection({
+      deviceId: device.deviceId,
+      success: () => {
+        console.log('成功连接到蓝牙设备')
+        this.setData({
+          isConnected: true
+        })
+
+        // 获取蓝牙设备服务
+        this.getBluetoothServices(device.deviceId)
+      },
+      fail: (err) => {
+        console.error('连接蓝牙设备失败:', err)
+        wx.showToast({
+          title: '连接失败',
+          icon: 'none'
+        })
+      }
+    })
+  },
+
+  /**
+   * 获取蓝牙设备服务
+   */
+  getBluetoothServices(deviceId) {
+    wx.getBLEDeviceServices({
+      deviceId: deviceId,
+      success: (res) => {
+        console.log('蓝牙设备服务:', res.services)
+        // 这里可以获取设备的服务和特征，以便后续发送数据
+      },
+      fail: (err) => {
+        console.error('获取蓝牙设备服务失败:', err)
+      }
+    })
+  },
+
+  /**
+   * 关闭蓝牙连接
+   */
+  closeBluetoothConnection() {
+    if (this.data.selectedBluetoothDevice) {
+      wx.closeBLEConnection({
+        deviceId: this.data.selectedBluetoothDevice.deviceId,
+        success: () => {
+          console.log('蓝牙连接已关闭')
+        },
+        fail: (err) => {
+          console.error('关闭蓝牙连接失败:', err)
+        }
+      })
+    }
+
+    // 关闭蓝牙适配器
+    wx.closeBluetoothAdapter()
+  },
+
+  /**
+   * 输入框内容变化事件
+   */
+  onInputChange(e) {
+    const field = e.currentTarget.dataset.field
+    const value = e.detail.value
+    this.setData({
+      [field]: value
+    })
+  },
+
+  /**
+   * 发送WiFi信息到蓝牙设备
+   */
+  sendWiFiInfo() {
+    if (!this.data.isConnected) {
+      wx.showToast({
+        title: '请先连接蓝牙设备',
+        icon: 'none'
+      })
+      return
+    }
+
+    if (!this.data.wifiSSID || !this.data.wifiPassword) {
+      wx.showToast({
+        title: '请输入WiFi账号和密码',
+        icon: 'none'
+      })
+      return
+    }
+
+    // 构造发送数据
+    const data = `SSID:${this.data.wifiSSID};PWD:${this.data.wifiPassword}`
+    const buffer = new ArrayBuffer(data.length)
+    const dataView = new DataView(buffer)
+    for (let i = 0; i < data.length; i++) {
+      dataView.setUint8(i, data.charCodeAt(i))
+    }
+
+    // 发送数据到蓝牙设备
+    this.setData({
+      isSending: true
+    })
+
+    // 这里需要根据实际的蓝牙设备服务和特征来发送数据
+    // 假设已知服务ID和特征ID
+    const serviceId = '12345678-1234-5678-1234-56789abcdef0'
+    const characteristicId = '12345678-1234-5678-1234-56789abcdef1'
+
+    wx.writeBLECharacteristicValue({
+      deviceId: this.data.selectedBluetoothDevice.deviceId,
+      serviceId: serviceId,
+      characteristicId: characteristicId,
+      value: buffer,
+      success: () => {
+        console.log('WiFi信息发送成功')
+        this.setData({
+          isSending: false
+        })
+        wx.showToast({
+          title: '发送成功',
+          icon: 'success'
+        })
+      },
+      fail: (err) => {
+        console.error('发送WiFi信息失败:', err)
+        this.setData({
+          isSending: false
+        })
+        wx.showToast({
+          title: '发送失败',
+          icon: 'none'
+        })
+      }
+    })
+  },
+
+  /**
+   * 发送WiFi信息到设备（WiFi连接方式）
+   */
+  sendWiFiInfoToDevice() {
+    if (!this.data.wifiSSID || !this.data.wifiPassword) {
+      wx.showToast({
+        title: '请输入WiFi账号和密码',
+        icon: 'none'
+      })
+      return
+    }
+
+    // 发送WiFi信息到设备
+    this.setData({
+      isSending: true
+    })
+
+    // 这里模拟发送数据到设备的过程
+    setTimeout(() => {
+      console.log('发送WiFi信息:', this.data.wifiSSID, this.data.wifiPassword)
+      this.setData({
+        isSending: false
+      })
+      wx.showToast({
+        title: '发送成功，设备正在连接WiFi',
+        icon: 'success'
+      })
+    }, 1500)
+  }
+})
+
