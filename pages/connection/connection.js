@@ -442,8 +442,8 @@ Page({
       return
     }
 
-    // 构造发送数据
-    const data = `SSID:${this.data.wifiSSID};PWD:${this.data.wifiPassword}`
+    // 构造发送数据（WiFi账号和密码用逗号分隔）
+    const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
     const buffer = new ArrayBuffer(data.length)
     const dataView = new DataView(buffer)
     for (let i = 0; i < data.length; i++) {
@@ -492,6 +492,14 @@ Page({
    * 发送WiFi信息到设备（WiFi连接方式）
    */
   sendWiFiInfoToDevice() {
+    if (!this.data.isConnected) {
+      wx.showToast({
+        title: '请先连接蓝牙设备',
+        icon: 'none'
+      })
+      return
+    }
+
     if (!this.data.wifiSSID || !this.data.wifiPassword) {
       wx.showToast({
         title: '请输入WiFi账号和密码',
@@ -500,22 +508,50 @@ Page({
       return
     }
 
-    // 发送WiFi信息到设备
+    // 构造发送数据（WiFi账号和密码用逗号分隔）
+    const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
+    const buffer = new ArrayBuffer(data.length)
+    const dataView = new DataView(buffer)
+    for (let i = 0; i < data.length; i++) {
+      dataView.setUint8(i, data.charCodeAt(i))
+    }
+
+    // 发送数据到蓝牙设备
     this.setData({
       isSending: true
     })
 
-    // 这里模拟发送数据到设备的过程
-    setTimeout(() => {
-      console.log('发送WiFi信息:', this.data.wifiSSID, this.data.wifiPassword)
-      this.setData({
-        isSending: false
-      })
-      wx.showToast({
-        title: '发送成功，设备正在连接WiFi',
-        icon: 'success'
-      })
-    }, 1500)
+    // 这里需要根据实际的蓝牙设备服务和特征来发送数据
+    // 假设已知服务ID和特征ID
+    const serviceId = '12345678-1234-5678-1234-56789abcdef0'
+    const characteristicId = '12345678-1234-5678-1234-56789abcdef1'
+
+    wx.writeBLECharacteristicValue({
+      deviceId: this.data.selectedBluetoothDevice.deviceId,
+      serviceId: serviceId,
+      characteristicId: characteristicId,
+      value: buffer,
+      success: () => {
+        console.log('WiFi信息发送成功')
+        this.setData({
+          isSending: false
+        })
+        wx.showToast({
+          title: '发送成功，设备正在连接WiFi',
+          icon: 'success'
+        })
+      },
+      fail: (err) => {
+        console.error('发送WiFi信息失败:', err)
+        this.setData({
+          isSending: false
+        })
+        wx.showToast({
+          title: '发送失败',
+          icon: 'none'
+        })
+      }
+    })
   }
 })
 
