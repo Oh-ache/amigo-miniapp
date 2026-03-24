@@ -332,16 +332,34 @@ Page({
     const device = e.currentTarget.dataset.device
     console.log('选择的蓝牙设备:', device)
 
-    // 更新选中的蓝牙设备名称
-    this.setData({
-      selectedBluetoothDevice: device,
-      isBluetoothListExpanded: false // 连接成功后收起列表
-    })
+    // 检查是否有已连接的蓝牙设备
+    if (this.data.isConnected) {
+      // 如果已连接的设备就是当前选中的设备，不做任何操作
+      if (this.data.selectedBluetoothDevice &&
+          this.data.selectedBluetoothDevice.deviceId === device.deviceId) {
+        this.setData({
+          isBluetoothListExpanded: false
+        })
+        return
+      }
 
-    console.log('更新后的选中设备:', this.data.selectedBluetoothDevice)
-
-    // 连接到选中的蓝牙设备
-    this.connectToBluetoothDevice(device)
+      // 有已连接的设备，先关闭连接
+      this.closeBluetoothConnection(() => {
+        // 关闭连接后，和选中的蓝牙建立连接
+        this.setData({
+          selectedBluetoothDevice: device,
+          isBluetoothListExpanded: false
+        })
+        this.connectToBluetoothDevice(device)
+      })
+    } else {
+      // 没有连接，直接和选中的蓝牙建立连接
+      this.setData({
+        selectedBluetoothDevice: device,
+        isBluetoothListExpanded: false
+      })
+      this.connectToBluetoothDevice(device)
+    }
   },
 
   /**
@@ -394,21 +412,30 @@ Page({
   /**
    * 关闭蓝牙连接
    */
-  closeBluetoothConnection() {
+  closeBluetoothConnection(callback) {
     if (this.data.selectedBluetoothDevice) {
       wx.closeBLEConnection({
         deviceId: this.data.selectedBluetoothDevice.deviceId,
         success: () => {
           console.log('蓝牙连接已关闭')
+          this.setData({
+            isConnected: false,
+            selectedBluetoothDevice: null
+          })
+          if (callback) callback()
         },
         fail: (err) => {
           console.error('关闭蓝牙连接失败:', err)
+          this.setData({
+            isConnected: false,
+            selectedBluetoothDevice: null
+          })
+          if (callback) callback()
         }
       })
+    } else {
+      if (callback) callback()
     }
-
-    // 关闭蓝牙适配器
-    wx.closeBluetoothAdapter()
   },
 
   /**
