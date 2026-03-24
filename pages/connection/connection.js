@@ -385,9 +385,27 @@ Page({
       },
       fail: (err) => {
         console.error('连接蓝牙设备失败:', err)
+
+        // 显示更详细的连接失败信息
+        let errorMessage = '连接失败'
+
+        if (err.errCode === 10003) {
+          errorMessage = '连接失败：无法连接到设备，请确保设备已开启并在通信范围内'
+        } else if (err.errCode === 10012) {
+          errorMessage = '连接失败：设备连接超时'
+        } else if (err.errCode === 10004) {
+          errorMessage = '连接失败：设备不存在'
+        }
+
         wx.showToast({
-          title: '连接失败',
-          icon: 'none'
+          title: errorMessage,
+          icon: 'none',
+          duration: 3000
+        })
+
+        // 重置选中状态
+        this.setData({
+          selectedBluetoothDevice: null
         })
       }
     })
