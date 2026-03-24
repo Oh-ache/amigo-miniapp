@@ -22,6 +22,8 @@ Page({
   onLoad(options) {
     // 初始化页面数据
     this.initPage()
+    // 页面初始化时调用tab切换函数，传入0
+    this.switchTabContent(0)
   },
 
   /**
@@ -132,19 +134,75 @@ Page({
   },
 
   /**
-   * 切换tab
+   * 切换tab内容的函数
+   * @param {number} tab 0:蓝牙连接 1:WiFi连接
    */
-  switchTab(e) {
-    const tab = e.currentTarget.dataset.tab
-
+  switchTabContent(tab) {
+    // 更新当前tab状态
     this.setData({
       currentTab: tab
+    })
+
+    // 获取页面元素
+    const query = wx.createSelectorQuery()
+
+    // 获取蓝牙和WiFi的tab-item元素
+    const bluetoothTab = query.select('.tab-item:nth-child(1)')
+    const wifiTab = query.select('.tab-item:nth-child(2)')
+
+    // 获取蓝牙和WiFi的连接内容元素
+    const bluetoothContent = query.select('#bluetoothContent')
+    const wifiContent = query.select('#wifiContent')
+
+    // 执行查询
+    query.exec(() => {
+      if (tab === 0) {
+        // 显示蓝牙连接，隐藏WiFi连接
+        // 设置tab-item的active类
+        bluetoothTab.evaluate((node) => {
+          node.classList.add('active')
+        })
+        wifiTab.evaluate((node) => {
+          node.classList.remove('active')
+        })
+        // 设置连接内容的display样式
+        bluetoothContent.evaluate((node) => {
+          node.style.display = 'block'
+        })
+        wifiContent.evaluate((node) => {
+          node.style.display = 'none'
+        })
+      } else if (tab === 1) {
+        // 显示WiFi连接，隐藏蓝牙连接
+        // 设置tab-item的active类
+        bluetoothTab.evaluate((node) => {
+          node.classList.remove('active')
+        })
+        wifiTab.evaluate((node) => {
+          node.classList.add('active')
+        })
+        // 设置连接内容的display样式
+        bluetoothContent.evaluate((node) => {
+          node.style.display = 'none'
+        })
+        wifiContent.evaluate((node) => {
+          node.style.display = 'block'
+        })
+      }
     })
 
     // 检查蓝牙适配器状态
     if (tab === 0) {
       this.checkBluetoothAdapter()
     }
+  },
+
+  /**
+   * 切换tab的点击事件处理函数
+   */
+  switchTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    this.switchTabContent(tab)
   },
 
   /**

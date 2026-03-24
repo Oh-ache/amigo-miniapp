@@ -54,15 +54,6 @@
   padding: 130rpx 0 20rpx;
   min-height: 100vh;
   box-sizing: border-box;
-  display: block; /* 默认显示 */
-}
-
-.connection-content.hidden {
-  display: none !important; /* 隐藏内容 */
-}
-
-.connection-content.active {
-  display: block !important; /* 显示内容 */
 }
 
 .bluetooth-section, .wifi-section {

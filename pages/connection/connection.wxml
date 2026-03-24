@@ -10,7 +10,7 @@
   </view>
 
   <!-- 蓝牙连接内容 -->
-  <view class="connection-content {{currentTab === 0 ? 'active' : 'hidden'}}" id="bluetoothContent">
+  <view class="connection-content" id="bluetoothContent">
     <view class="bluetooth-section">
       <!-- 顶部操作栏 -->
       <view class="top-bar">
@@ -81,7 +81,7 @@
   </view>
 
   <!-- WiFi连接内容 -->
-  <view class="connection-content {{currentTab === 1 ? 'active' : 'hidden'}}" id="wifiContent">
+  <view class="connection-content" id="wifiContent">
     <view class="wifi-section">
       <view class="section-title">WiFi连接</view>
       <view class="info-text">
