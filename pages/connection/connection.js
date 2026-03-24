@@ -13,7 +13,11 @@ Page({
     wifiPassword: '', // WiFi密码
     isConnected: false, // 是否已连接到蓝牙设备
     isSending: false, // 是否正在发送数据
-    isBluetoothAdapterOpen: false // 蓝牙适配器是否已开启
+    isBluetoothAdapterOpen: false, // 蓝牙适配器是否已开启
+    services: [], // 蓝牙设备服务列表
+    characteristics: {}, // 蓝牙设备特征值列表
+    writeCharacteristic: null, // 可写特征值
+    notifyCharacteristic: null // 通知特征值
   },
 
   /**
@@ -85,7 +89,11 @@ Page({
       wifiPassword: '',
       isConnected: false,
       isSending: false,
-      isBluetoothAdapterOpen: false
+      isBluetoothAdapterOpen: false,
+      services: [],
+      characteristics: {},
+      writeCharacteristic: null,
+      notifyCharacteristic: null
     })
   },
 
@@ -419,10 +427,92 @@ Page({
       deviceId: deviceId,
       success: (res) => {
         console.log('蓝牙设备服务:', res.services)
-        // 这里可以获取设备的服务和特征，以便后续发送数据
+        this.setData({
+          services: res.services
+        })
+
+        // 获取每个服务的特征值
+        res.services.forEach(service => {
+          this.getBluetoothCharacteristics(deviceId, service.uuid)
+        })
       },
       fail: (err) => {
         console.error('获取蓝牙设备服务失败:', err)
+      }
+    })
+  },
+
+  /**
+   * 获取蓝牙设备特征值
+   */
+  getBluetoothCharacteristics(deviceId, serviceId) {
+    wx.getBLEDeviceCharacteristics({
+      deviceId: deviceId,
+      serviceId: serviceId,
+      success: (res) => {
+        console.log('蓝牙设备特征值:', res.characteristics)
+
+        // 更新特征值列表
+        const characteristics = { ...this.data.characteristics }
+        characteristics[serviceId] = res.characteristics
+        this.setData({
+          characteristics
+        })
+
+        // 查找可写和通知特征值
+        res.characteristics.forEach(characteristic => {
+          // 查找可写特征值（支持WRITE或WRITE_WITHOUT_RESPONSE属性）
+          if ((characteristic.properties.write || characteristic.properties.writeNoResponse) && !this.data.writeCharacteristic) {
+            this.setData({
+              writeCharacteristic: {
+                deviceId,
+                serviceId,
+                characteristicId: characteristic.uuid
+              }
+            })
+          }
+
+          // 查找通知特征值（支持NOTIFY或INDICATE属性）
+          if ((characteristic.properties.notify || characteristic.properties.indicate) && !this.data.notifyCharacteristic) {
+            this.setData({
+              notifyCharacteristic: {
+                deviceId,
+                serviceId,
+                characteristicId: characteristic.uuid
+              }
+            })
+
+            // 启用通知
+            this.enableNotification(characteristic, serviceId)
+          }
+        })
+      },
+      fail: (err) => {
+        console.error('获取蓝牙设备特征值失败:', err)
+      }
+    })
+  },
+
+  /**
+   * 启用通知
+   */
+  enableNotification(characteristic, serviceId) {
+    wx.notifyBLECharacteristicValueChange({
+      deviceId: this.data.selectedBluetoothDevice.deviceId,
+      serviceId: serviceId,
+      characteristicId: characteristic.uuid,
+      state: true,
+      success: () => {
+        console.log('通知功能已启用:', characteristic.uuid)
+
+        // 监听特征值变化
+        wx.onBLECharacteristicValueChange((res) => {
+          console.log('特征值变化:', res)
+          // 这里可以处理接收到的数据
+        })
+      },
+      fail: (err) => {
+        console.error('启用通知功能失败:', err)
       }
     })
   },
@@ -438,7 +528,11 @@ Page({
           console.log('蓝牙连接已关闭')
           this.setData({
             isConnected: false,
-            selectedBluetoothDevice: null
+            selectedBluetoothDevice: null,
+            services: [],
+            characteristics: {},
+            writeCharacteristic: null,
+            notifyCharacteristic: null
           })
           if (callback) callback()
         },
@@ -446,7 +540,11 @@ Page({
           console.error('关闭蓝牙连接失败:', err)
           this.setData({
             isConnected: false,
-            selectedBluetoothDevice: null
+            selectedBluetoothDevice: null,
+            services: [],
+            characteristics: {},
+            writeCharacteristic: null,
+            notifyCharacteristic: null
           })
           if (callback) callback()
         }
@@ -487,6 +585,14 @@ Page({
       return
     }
 
+    if (!this.data.writeCharacteristic) {
+      wx.showToast({
+        title: '未找到可写特征值',
+        icon: 'none'
+      })
+      return
+    }
+
     // 构造发送数据（WiFi账号和密码用逗号分隔）
     const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
     const buffer = new ArrayBuffer(data.length)
@@ -500,13 +606,10 @@ Page({
       isSending: true
     })
 
-    // 这里需要根据实际的蓝牙设备服务和特征来发送数据
-    // 假设已知服务ID和特征ID
-    const serviceId = '12345678-1234-5678-1234-56789abcdef0'
-    const characteristicId = '12345678-1234-5678-1234-56789abcdef1'
-
+    // 使用获取到的特征值发送数据
+    const { deviceId, serviceId, characteristicId } = this.data.writeCharacteristic
     wx.writeBLECharacteristicValue({
-      deviceId: this.data.selectedBluetoothDevice.deviceId,
+      deviceId: deviceId,
       serviceId: serviceId,
       characteristicId: characteristicId,
       value: buffer,
@@ -537,66 +640,7 @@ Page({
    * 发送WiFi信息到设备（WiFi连接方式）
    */
   sendWiFiInfoToDevice() {
-    if (!this.data.isConnected) {
-      wx.showToast({
-        title: '请先连接蓝牙设备',
-        icon: 'none'
-      })
-      return
-    }
-
-    if (!this.data.wifiSSID || !this.data.wifiPassword) {
-      wx.showToast({
-        title: '请输入WiFi账号和密码',
-        icon: 'none'
-      })
-      return
-    }
-
-    // 构造发送数据（WiFi账号和密码用逗号分隔）
-    const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
-    const buffer = new ArrayBuffer(data.length)
-    const dataView = new DataView(buffer)
-    for (let i = 0; i < data.length; i++) {
-      dataView.setUint8(i, data.charCodeAt(i))
-    }
-
-    // 发送数据到蓝牙设备
-    this.setData({
-      isSending: true
-    })
-
-    // 这里需要根据实际的蓝牙设备服务和特征来发送数据
-    // 假设已知服务ID和特征ID
-    const serviceId = '12345678-1234-5678-1234-56789abcdef0'
-    const characteristicId = '12345678-1234-5678-1234-56789abcdef1'
-
-    wx.writeBLECharacteristicValue({
-      deviceId: this.data.selectedBluetoothDevice.deviceId,
-      serviceId: serviceId,
-      characteristicId: characteristicId,
-      value: buffer,
-      success: () => {
-        console.log('WiFi信息发送成功')
-        this.setData({
-          isSending: false
-        })
-        wx.showToast({
-          title: '发送成功，设备正在连接WiFi',
-          icon: 'success'
-        })
-      },
-      fail: (err) => {
-        console.error('发送WiFi信息失败:', err)
-        this.setData({
-          isSending: false
-        })
-        wx.showToast({
-          title: '发送失败',
-          icon: 'none'
-        })
-      }
-    })
+    this.sendWiFiInfo()
   }
 })
 
