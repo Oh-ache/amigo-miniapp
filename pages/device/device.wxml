@@ -2,10 +2,6 @@
   <view class="header">
     <text class="title">设备</text>
     <text class="subtitle">管理您的智能设备</text>
-    <view class="connection-entry" bindtap="goToConnection">
-      <image class="connection-icon" src="/images/connection.png"></image>
-      <text class="connection-text">连接</text>
-    </view>
   </view>
 
   <view class="device-list">

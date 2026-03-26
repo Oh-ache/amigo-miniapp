@@ -95,10 +95,9 @@ const uploadImageToOss = (filePath, options = {}) => {
       console.log('提取的host:', host)
       console.log('提取的key:', key)
       
-      // 3. 读取文件为二进制ArrayBuffer
+      // 3. 读取文件为ArrayBuffer
       wx.getFileSystemManager().readFile({
         filePath: filePath,
-        encoding: 'binary',
         success: (readRes) => {
           console.log('文件读取成功')
           

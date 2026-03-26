@@ -82,10 +82,16 @@
   margin-bottom: 10rpx;
 }
 
+.mobile-box {
+  display: flex;
+  align-items: center;
+}
+
 .mobile {
   font-size: 28rpx;
   color: rgba(255, 255, 255, 0.8);
   display: block;
+  margin-right: 10rpx;
 }
 
 .menu-section {
@@ -237,6 +243,41 @@
 
 .modal-input:focus {
   border-color: #667eea;
+}
+
+.input-group {
+  margin-bottom: 30rpx;
+}
+
+.input-group:last-child {
+  margin-bottom: 0;
+}
+
+.code-group {
+  display: flex;
+  gap: 20rpx;
+}
+
+.code-input {
+  flex: 1;
+}
+
+.send-code-btn {
+  width: 180rpx !important;
+  height: 80rpx !important;
+  line-height: 80rpx;
+  text-align: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 10rpx;
+  font-size: 24rpx !important;
+  border: none;
+  padding: 0 !important;
+  margin: 0;
+}
+
+.send-code-btn[disabled] {
+  background: #ccc;
 }
 
 .modal-footer {

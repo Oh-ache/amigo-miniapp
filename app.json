@@ -2,6 +2,7 @@
   "pages": [
     "pages/login/login",
     "pages/device/device",
+    "pages/device-detail/device-detail",
     "pages/connection/connection",
     "pages/profile/profile",
     "pages/index/index",

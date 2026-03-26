@@ -10,7 +10,12 @@ Page({
     userInfo: {},
     editUserInfo: {},
     isLoggedIn: false,
-    showEditModal: false
+    showEditModal: false,
+    showMobileModal: false,
+    newMobile: '',
+    verifyCode: '',
+    codeCountdown: 0,
+    countdownTimer: null
   },
 
   /**
@@ -312,6 +317,215 @@ Page({
     wx.showToast({
       title: '关于我们功能开发中',
       icon: 'none'
+    })
+  },
+
+  /**
+   * 编辑手机号
+   */
+  editMobile: function () {
+    if (!this.data.isLoggedIn) {
+      wx.navigateTo({
+        url: '/pages/login/login'
+      })
+      return
+    }
+
+    this.setData({
+      showMobileModal: true,
+      newMobile: '',
+      verifyCode: ''
+    })
+  },
+
+  /**
+   * 隐藏手机号修改弹窗
+   */
+  hideMobileModal: function () {
+    this.setData({
+      showMobileModal: false,
+      newMobile: '',
+      verifyCode: ''
+    })
+    if (this.data.countdownTimer) {
+      clearInterval(this.data.countdownTimer)
+      this.setData({
+        codeCountdown: 0,
+        countdownTimer: null
+      })
+    }
+  },
+
+  /**
+   * 手机号输入
+   */
+  onMobileInput: function (e) {
+    this.setData({
+      newMobile: e.detail.value
+    })
+  },
+
+  /**
+   * 验证码输入
+   */
+  onCodeInput: function (e) {
+    this.setData({
+      verifyCode: e.detail.value
+    })
+  },
+
+  /**
+   * 发送验证码
+   */
+  sendVerifyCode: function () {
+    const mobile = this.data.newMobile
+    if (!mobile) {
+      wx.showToast({
+        title: '请输入手机号',
+        icon: 'none'
+      })
+      return
+    }
+
+    const mobileReg = /^1[3-9]\d{9}$/
+    if (!mobileReg.test(mobile)) {
+      wx.showToast({
+        title: '手机号格式不正确',
+        icon: 'none'
+      })
+      return
+    }
+
+    wx.showLoading({
+      title: '发送中...',
+      mask: true
+    })
+
+    http.post('/api/sdk/message/send_code', {
+      platform: 'ali_sms',
+      send_type: 'user_mobile_change_sms',
+      mobile: mobile
+    }).then(res => {
+      wx.hideLoading()
+      wx.showToast({
+        title: '验证码已发送',
+        icon: 'success'
+      })
+      this.startCountdown()
+    }).catch(err => {
+      wx.hideLoading()
+    })
+  },
+
+  /**
+   * 开始倒计时
+   */
+  startCountdown: function () {
+    let countdown = 60
+    this.setData({
+      codeCountdown: countdown
+    })
+
+    const timer = setInterval(() => {
+      countdown--
+      this.setData({
+        codeCountdown: countdown
+      })
+
+      if (countdown <= 0) {
+        clearInterval(timer)
+        this.setData({
+          codeCountdown: 0,
+          countdownTimer: null
+        })
+      }
+    }, 1000)
+
+    this.setData({
+      countdownTimer: timer
+    })
+  },
+
+  /**
+   * 更新手机号
+   */
+  updateMobile: function () {
+    const mobile = this.data.newMobile
+    const code = this.data.verifyCode
+
+    if (!mobile) {
+      wx.showToast({
+        title: '请输入手机号',
+        icon: 'none'
+      })
+      return
+    }
+
+    const mobileReg = /^1[3-9]\d{9}$/
+    if (!mobileReg.test(mobile)) {
+      wx.showToast({
+        title: '手机号格式不正确',
+        icon: 'none'
+      })
+      return
+    }
+
+    if (!code) {
+      wx.showToast({
+        title: '请输入验证码',
+        icon: 'none'
+      })
+      return
+    }
+
+    wx.showLoading({
+      title: '验证中...',
+      mask: true
+    })
+
+    http.post('/api/sdk/message/check_code', {
+      platform: 'ali_sms',
+      send_type: 'user_mobile_change_sms',
+      mobile: mobile,
+      code: code
+    }).then(res => {
+      // 验证码校验成功，更新手机号
+      return http.post('/api/user/update_mobile', {
+        user_id: this.data.userInfo.id || this.data.userInfo.user_id || 1,
+        mobile: mobile
+      })
+    }).then(res => {
+      wx.hideLoading()
+      
+      const newUserInfo = {
+        ...this.data.userInfo,
+        mobile: mobile
+      }
+
+      this.setData({
+        userInfo: newUserInfo,
+        showMobileModal: false,
+        newMobile: '',
+        verifyCode: ''
+      })
+
+      wx.setStorageSync('userInfo', newUserInfo)
+      app.setUserInfo(newUserInfo)
+
+      if (this.data.countdownTimer) {
+        clearInterval(this.data.countdownTimer)
+        this.setData({
+          codeCountdown: 0,
+          countdownTimer: null
+        })
+      }
+
+      wx.showToast({
+        title: '修改成功',
+        icon: 'success'
+      })
+    }).catch(err => {
+      wx.hideLoading()
     })
   },
 

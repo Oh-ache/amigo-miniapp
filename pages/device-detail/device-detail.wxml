@@ -1,0 +1,199 @@
+<view class="container">
+  <view class="header">
+    <text class="title">设备详情</text>
+  </view>
+
+  <view class="content" wx:if="{{deviceStatus}}">
+    <view class="status-card">
+      <view class="card-title">
+        <text>联网信息</text>
+        <text class="hint-icon" bindtap="showNetworkHint">?</text>
+      </view>
+      <view class="status-grid" style="flex-wrap: nowrap;">
+        <view class="status-item clickable" style="flex: 3;" bindtap="showIpEditHint">
+          <text class="label">内网IP</text>
+          <text class="value">{{device_host_display}}</text>
+        </view>
+        <view class="status-item clickable" wx:if="{{storageData && storageData.wifi}}" style="flex: 1;" bindtap="showWifiEditHint">
+          <text class="label">WiFi名称</text>
+          <text class="value">{{storageData.wifi.ssid}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card">
+      <view class="card-title">
+        <text>系统状态</text>
+        <text class="hint-icon" bindtap="showHint">?</text>
+      </view>
+      <view class="status-grid">
+        <view class="status-item clickable" bindtap="toggleBluetooth">
+          <text class="label">蓝牙</text>
+          <text class="value {{deviceStatus.ble.running ? 'success' : 'error'}}">
+            {{deviceStatus.ble.running ? '运行中' : '已停止'}}
+          </text>
+        </view>
+        <view class="status-item">
+          <text class="label">WiFi</text>
+          <text class="value {{deviceStatus.wifi.connected ? 'success' : 'error'}}">
+            {{deviceStatus.wifi.connected ? '已连接' : '未连接'}}
+          </text>
+        </view>
+        <view class="status-item">
+          <text class="label">Web服务</text>
+          <text class="value {{deviceStatus.web_server.running ? 'success' : 'error'}}">
+            {{deviceStatus.web_server.running ? '运行中' : '已停止'}}
+          </text>
+        </view>
+        <view class="status-item clickable" bindtap="showEPaperImage">
+          <text class="label">墨水屏</text>
+          <text class="value {{deviceStatus.e_paper.busy ? 'warning' : 'success'}}">
+            {{deviceStatus.e_paper.busy ? '忙碌中' : '空闲'}}
+          </text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card">
+      <view class="card-title">
+        <text>设备信息</text>
+        <text class="hint-icon" bindtap="showDeviceHint">?</text>
+      </view>
+      <view class="status-grid">
+        <view class="status-item">
+          <text class="label">运行时间</text>
+          <text class="value">{{formattedUptime}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">芯片温度</text>
+          <text class="value">{{deviceStatus.chip_temperature}}°C</text>
+        </view>
+        <view class="status-item clickable" bindtap="showRebootConfirm">
+          <text class="label">重启次数</text>
+          <text class="value">{{deviceStatus.restart_count}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card" wx:if="{{resourceData}}">
+      <view class="card-title">内存信息</view>
+      <view class="section-title">Heap内存</view>
+      <view class="status-grid">
+        <view class="status-item">
+          <text class="label">总计</text>
+          <text class="value">{{formattedMemory.heap.total}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">已使用</text>
+          <text class="value">{{formattedMemory.heap.used}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">空闲</text>
+          <text class="value">{{formattedMemory.heap.free}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">使用率</text>
+          <text class="value">{{formattedMemory.heap.usage}}%</text>
+        </view>
+      </view>
+      <view class="section-title">PSRAM内存</view>
+      <view class="status-grid">
+        <view class="status-item">
+          <text class="label">总计</text>
+          <text class="value">{{formattedMemory.psram.total}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">已使用</text>
+          <text class="value">{{formattedMemory.psram.used}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">空闲</text>
+          <text class="value">{{formattedMemory.psram.free}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">使用率</text>
+          <text class="value">{{formattedMemory.psram.usage}}%</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card" wx:if="{{resourceData}}">
+      <view class="card-title">闪存信息</view>
+      <view class="status-grid">
+        <view class="status-item">
+          <text class="label">大小</text>
+          <text class="value">{{formattedFlashSize}}</text>
+        </view>
+        <view class="status-item">
+          <text class="label">速度</text>
+          <text class="value">{{formattedFlashSpeed}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="status-card" wx:if="{{resourceData}}">
+      <view class="card-title">CPU信息</view>
+      <view class="status-grid">
+        <view class="status-item">
+          <text class="label">频率</text>
+          <text class="value">{{resourceData.cpu.frequency}} MHz</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:else>
+    <text>加载中...</text>
+  </view>
+</view>
+
+<view class="image-modal" wx:if="{{showImageModal}}" bindtap="closeImageModal">
+  <view class="image-modal-content" catchtap="stopPropagation">
+    <image class="e-paper-image" src="{{currentImageUrl}}" mode="aspectFit"></image>
+    <view class="close-btn" bindtap="closeImageModal">关闭</view>
+  </view>
+</view>
+
+<view class="wifi-modal" wx:if="{{showWifiModal}}" bindtap="closeWifiModal">
+  <view class="wifi-modal-content" catchtap="stopPropagation">
+    <view class="modal-title">配置WiFi</view>
+    <view class="input-group">
+      <text class="input-label">WiFi名称</text>
+      <input class="input-field" placeholder="请输入WiFi名称" value="{{wifiSsid}}" bindinput="onWifiSsidInput" />
+    </view>
+    <view class="input-group">
+      <text class="input-label">WiFi密码</text>
+      <input class="input-field" placeholder="请输入WiFi密码" value="{{wifiPassword}}" bindinput="onWifiPasswordInput" password />
+    </view>
+    <view class="modal-buttons">
+      <view class="modal-btn cancel" bindtap="closeWifiModal">取消</view>
+      <view class="modal-btn confirm" bindtap="confirmWifi">确认</view>
+    </view>
+  </view>
+</view>
+
+<view class="ip-modal" wx:if="{{showIpModal}}" bindtap="closeIpModal">
+  <view class="ip-modal-content" catchtap="stopPropagation">
+    <view class="modal-title">修改内网IP</view>
+    <view class="input-group">
+      <text class="input-label">内网IP地址</text>
+      <input class="input-field" placeholder="例如：192.168.31.112" value="{{newDeviceHost}}" bindinput="onIpInput" />
+    </view>
+    <view class="modal-buttons">
+      <view class="modal-btn cancel" bindtap="closeIpModal">取消</view>
+      <view class="modal-btn confirm" bindtap="confirmIp">确认</view>
+    </view>
+  </view>
+</view>
+
+<view class="epaper-modal" wx:if="{{showEPaperModal}}" bindtap="closeEPaperModal">
+  <view class="epaper-modal-content" catchtap="stopPropagation">
+    <view class="modal-title">图片预览</view>
+    <image class="epaper-preview-image" src="{{epaperBmpUrl}}" mode="aspectFit"></image>
+    <view class="modal-buttons">
+      <view class="modal-btn preview" bindtap="previewEPaper">预览</view>
+      <view class="modal-btn sync" bindtap="syncEPaper">同步</view>
+    </view>
+  </view>
+</view>
+

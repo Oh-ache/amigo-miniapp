@@ -12,7 +12,10 @@
           <text class="username">{{editUserInfo.username || userInfo.username || userInfo.mobile || '点击登录'}}</text>
           <text class="edit-icon-text">✏️</text>
         </view>
-        <text class="mobile">{{userInfo.mobile || '未绑定手机号'}}</text>
+        <view class="mobile-box" bindtap="editMobile">
+          <text class="mobile">{{userInfo.mobile || '未绑定手机号'}}</text>
+          <text class="edit-icon-text" wx:if="{{isLoggedIn}}">✏️</text>
+        </view>
       </view>
     </view>
   </view>
@@ -55,6 +58,30 @@
       <view class="modal-footer">
         <button class="modal-btn cancel-btn" bindtap="hideEditModal">取消</button>
         <button class="modal-btn confirm-btn" bindtap="saveUserInfo">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 手机号修改弹窗 -->
+  <view class="modal-mask" wx:if="{{showMobileModal}}" bindtap="hideMobileModal">
+    <view class="modal-content" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">修改手机号</text>
+      </view>
+      <view class="modal-body">
+        <view class="input-group">
+          <input class="modal-input" placeholder="请输入新手机号" value="{{newMobile}}" bindinput="onMobileInput" maxlength="11" type="number" />
+        </view>
+        <view class="input-group code-group">
+          <input class="modal-input code-input" placeholder="请输入验证码" value="{{verifyCode}}" bindinput="onCodeInput" maxlength="6" type="number" />
+          <button class="send-code-btn" bindtap="sendVerifyCode" disabled="{{codeCountdown > 0}}">
+            {{codeCountdown > 0 ? codeCountdown + 's' : '发送验证码'}}
+          </button>
+        </view>
+      </view>
+      <view class="modal-footer">
+        <button class="modal-btn cancel-btn" bindtap="hideMobileModal">取消</button>
+        <button class="modal-btn confirm-btn" bindtap="updateMobile">保存</button>
       </view>
     </view>
   </view>

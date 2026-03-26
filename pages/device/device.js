@@ -55,9 +55,8 @@ Page({
   onDeviceClick: function (e) {
     const deviceId = e.currentTarget.dataset.id
     console.log('设备点击:', deviceId)
-    wx.showToast({
-      title: '设备详情功能开发中',
-      icon: 'none'
+    wx.navigateTo({
+      url: '/pages/device-detail/device-detail?id=' + deviceId
     })
   },
 
