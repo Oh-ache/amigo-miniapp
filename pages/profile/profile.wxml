@@ -1,11 +1,17 @@
 <view class="container">
   <view class="header">
     <view class="user-info">
-      <view class="avatar-box">
-        <image class="avatar" src="{{userInfo.avatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+      <view class="avatar-box" bindtap="chooseAvatar">
+        <image class="avatar" src="{{editUserInfo.avatar || userInfo.avatar || '/images/default-avatar.png'}}" mode="aspectFill"></image>
+        <view class="avatar-overlay">
+          <text class="edit-icon">📷</text>
+        </view>
       </view>
       <view class="user-details">
-        <text class="username">{{userInfo.username || userInfo.mobile || '点击登录'}}</text>
+        <view class="username-box" bindtap="editUsername">
+          <text class="username">{{editUserInfo.username || userInfo.username || userInfo.mobile || '点击登录'}}</text>
+          <text class="edit-icon-text">✏️</text>
+        </view>
         <text class="mobile">{{userInfo.mobile || '未绑定手机号'}}</text>
       </view>
     </view>
@@ -36,5 +42,20 @@
       </view>
     </view>
   </view>
-</view>
 
+  <!-- 用户名编辑弹窗 -->
+  <view class="modal-mask" wx:if="{{showEditModal}}" bindtap="hideEditModal">
+    <view class="modal-content" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">编辑昵称</text>
+      </view>
+      <view class="modal-body">
+        <input class="modal-input" placeholder="请输入昵称" value="{{editUserInfo.username}}" bindinput="onUsernameInput" maxlength="20" focus="{{showEditModal}}" />
+      </view>
+      <view class="modal-footer">
+        <button class="modal-btn cancel-btn" bindtap="hideEditModal">取消</button>
+        <button class="modal-btn confirm-btn" bindtap="saveUserInfo">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

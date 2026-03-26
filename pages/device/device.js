@@ -59,6 +59,15 @@ Page({
       title: '设备详情功能开发中',
       icon: 'none'
     })
+  },
+
+  /**
+   * 跳转到连接页面
+   */
+  goToConnection: function () {
+    wx.switchTab({
+      url: '/pages/connection/connection'
+    })
   }
 })
 

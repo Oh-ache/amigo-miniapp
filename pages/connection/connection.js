@@ -595,6 +595,7 @@ Page({
 
     // 构造发送数据（WiFi账号和密码用逗号分隔）
     const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
+    console.log(data)
     const buffer = new ArrayBuffer(data.length)
     const dataView = new DataView(buffer)
     for (let i = 0; i < data.length; i++) {

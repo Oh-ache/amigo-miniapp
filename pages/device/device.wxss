@@ -7,6 +7,27 @@
 
 .header {
   margin-bottom: 40rpx;
+  position: relative;
+}
+
+.connection-entry {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 10rpx 20rpx;
+}
+
+.connection-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 8rpx;
+}
+
+.connection-text {
+  font-size: 28rpx;
+  color: #333;
 }
 
 .title {
@@ -19,6 +40,37 @@
   font-size: 28rpx;
   color: #666;
   margin-left: 20rpx;
+}
+
+.bottom-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40rpx 30rpx;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 200rpx;
+  height: 200rpx;
+  background-color: white;
+  border-radius: 15rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
+  border: 2rpx dashed #ddd;
+}
+
+.action-icon {
+  width: 48rpx;
+  height: 48rpx;
+  margin-bottom: 10rpx;
+}
+
+.action-text {
+  font-size: 24rpx;
+  color: #999;
 }
 
 .device-list {
@@ -65,35 +117,10 @@
   display: block;
 }
 
-.add-device {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 40rpx;
-}
-
-.add-btn {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  width: 200rpx;
-  height: 200rpx;
-  background-color: white;
-  border-radius: 15rpx;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
-  border: 2rpx dashed #ddd;
-}
-
 .add-icon {
   font-size: 48rpx;
   font-weight: bold;
   color: #999;
   margin-bottom: 10rpx;
-}
-
-.add-text {
-  font-size: 24rpx;
-  color: #999;
 }
 

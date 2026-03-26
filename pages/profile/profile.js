@@ -1,5 +1,6 @@
 // 个人中心页面逻辑
 const app = getApp()
+const http = require('../../utils/http.js')
 
 Page({
   /**
@@ -7,34 +8,39 @@ Page({
    */
   data: {
     userInfo: {},
-    isLoggedIn: false
+    editUserInfo: {},
+    isLoggedIn: false,
+    showEditModal: false
   },
 
   /**
    * 生命周期函数--监听页面加载
    */
   onLoad: function (options) {
-    // 检查用户是否已登录
-    const isLoggedIn = wx.getStorageSync('isLoggedIn') || false
-    const userInfo = wx.getStorageSync('userInfo') || {}
-
-    this.setData({
-      isLoggedIn,
-      userInfo
-    })
+    this.loadUserInfo()
   },
 
   /**
    * 生命周期函数--监听页面显示
    */
   onShow: function () {
-    // 每次页面显示时，检查用户登录状态
+    this.loadUserInfo()
+  },
+
+  /**
+   * 加载用户信息
+   */
+  loadUserInfo: function () {
     const isLoggedIn = wx.getStorageSync('isLoggedIn') || false
     const userInfo = wx.getStorageSync('userInfo') || {}
 
     this.setData({
       isLoggedIn,
-      userInfo
+      userInfo,
+      editUserInfo: {
+        username: userInfo.username || '',
+        avatar: userInfo.avatar || ''
+      }
     })
   },
 
@@ -42,7 +48,6 @@ Page({
    * 页面相关事件处理函数--监听用户下拉动作
    */
   onPullDownRefresh: function () {
-    // 模拟刷新
     setTimeout(() => {
       wx.stopPullDownRefresh()
       wx.showToast({
@@ -53,20 +58,175 @@ Page({
   },
 
   /**
-   * 菜单点击事件
+   * 选择头像
    */
-  onMenuItemClick: function (e) {
-    const item = e.currentTarget.dataset.item
-
+  chooseAvatar: function () {
     if (!this.data.isLoggedIn) {
-      // 未登录，跳转到登录页面
       wx.navigateTo({
         url: '/pages/login/login'
       })
       return
     }
 
-    // 根据点击的菜单跳转到相应页面
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const tempFilePath = res.tempFiles[0].tempFilePath
+
+        this.uploadAvatarAndSave(tempFilePath)
+      }
+    })
+  },
+
+  /**
+   * 上传头像并保存
+   */
+  uploadAvatarAndSave: function (tempFilePath) {
+    console.log('开始上传头像，tempFilePath:', tempFilePath)
+    
+    wx.showLoading({
+      title: '上传中...',
+      mask: true
+    })
+
+    http.uploadImageToOss(tempFilePath).then(ossUrl => {
+      console.log('OSS上传成功，URL:', ossUrl)
+      
+      this.updateUserInfo({
+        user_id: this.data.userInfo.id || this.data.userInfo.user_id || 1,
+        username: this.data.editUserInfo.username || this.data.userInfo.username,
+        avatar: ossUrl
+      })
+    }).catch(err => {
+      console.error('上传失败:', err)
+      wx.hideLoading()
+    })
+  },
+
+  /**
+   * 编辑昵称
+   */
+  editUsername: function () {
+    if (!this.data.isLoggedIn) {
+      wx.navigateTo({
+        url: '/pages/login/login'
+      })
+      return
+    }
+
+    this.setData({
+      showEditModal: true
+    })
+  },
+
+  /**
+   * 隐藏编辑弹窗
+   */
+  hideEditModal: function () {
+    this.setData({
+      showEditModal: false,
+      'editUserInfo.username': this.data.userInfo.username || ''
+    })
+  },
+
+  /**
+   * 阻止事件冒泡
+   */
+  stopPropagation: function () {
+  },
+
+  /**
+   * 昵称输入
+   */
+  onUsernameInput: function (e) {
+    this.setData({
+      'editUserInfo.username': e.detail.value
+    })
+  },
+
+  /**
+   * 保存用户信息
+   */
+  saveUserInfo: function () {
+    const editUserInfo = this.data.editUserInfo
+    const userInfo = this.data.userInfo
+
+    if (!editUserInfo.username) {
+      wx.showToast({
+        title: '昵称不能为空',
+        icon: 'none'
+      })
+      return
+    }
+
+    this.updateUserInfo({
+      user_id: userInfo.id || userInfo.user_id || 1,
+      username: editUserInfo.username || userInfo.username
+    })
+  },
+
+  /**
+   * 更新用户信息
+   */
+  updateUserInfo: function (params) {
+    if (!params.username && !params.avatar) {
+      wx.showToast({
+        title: '昵称和头像不能同时为空',
+        icon: 'none'
+      })
+      return
+    }
+
+    wx.showLoading({
+      title: '保存中...',
+      mask: true
+    })
+
+    http.post('/api/user/update', params).then(res => {
+      wx.hideLoading()
+      
+      const newUserInfo = {
+        ...this.data.userInfo,
+        username: params.username || this.data.userInfo.username,
+        avatar: params.avatar || this.data.userInfo.avatar
+      }
+
+      this.setData({
+        userInfo: newUserInfo,
+        editUserInfo: {
+          username: params.username || this.data.userInfo.username,
+          avatar: params.avatar || this.data.userInfo.avatar
+        },
+        showEditModal: false
+      })
+
+      wx.setStorageSync('userInfo', newUserInfo)
+      app.setUserInfo(newUserInfo)
+
+      wx.showToast({
+        title: '保存成功',
+        icon: 'success'
+      })
+    }).catch(err => {
+      wx.hideLoading()
+    })
+  },
+
+  /**
+   * 菜单点击事件
+   */
+  onMenuItemClick: function (e) {
+    const item = e.currentTarget.dataset.item
+
+    if (!this.data.isLoggedIn) {
+      wx.navigateTo({
+        url: '/pages/login/login'
+      })
+      return
+    }
+
     switch (item) {
       case 'profile':
         this.navigateToProfile()
@@ -160,32 +320,28 @@ Page({
    */
   logout: function () {
     if (!this.data.isLoggedIn) {
-      // 未登录，跳转到登录页面
       wx.navigateTo({
         url: '/pages/login/login'
       })
       return
     }
 
-    // 显示确认对话框
     wx.showModal({
       title: '确认退出',
       content: '您确定要退出登录吗？',
       success: (res) => {
         if (res.confirm) {
-          // 清除登录状态
           wx.removeStorageSync('isLoggedIn')
           wx.removeStorageSync('userInfo')
           wx.removeStorageSync('token')
           app.clearUserInfo()
 
-          // 更新页面数据
           this.setData({
             isLoggedIn: false,
-            userInfo: {}
+            userInfo: {},
+            editUserInfo: {}
           })
 
-          // 跳转到登录页面
           wx.navigateTo({
             url: '/pages/login/login'
           })
@@ -199,4 +355,3 @@ Page({
     })
   }
 })
-
