@@ -188,11 +188,12 @@
 
 <view class="epaper-modal" wx:if="{{showEPaperModal}}" bindtap="closeEPaperModal">
   <view class="epaper-modal-content" catchtap="stopPropagation">
-    <view class="modal-title">图片预览</view>
-    <image class="epaper-preview-image" src="{{epaperBmpUrl}}" mode="aspectFit"></image>
+    <view class="modal-title">墨水屏图片</view>
+    <image class="epaper-preview-image" src="{{epaperBmpUrl}}" mode="aspectFit" wx:if="{{epaperBmpUrl}}"></image>
+    <view class="no-image" wx:else>暂无图片</view>
     <view class="modal-buttons">
-      <view class="modal-btn preview" bindtap="previewEPaper">预览</view>
-      <view class="modal-btn sync" bindtap="syncEPaper">同步</view>
+      <view class="modal-btn upload" bindtap="chooseEPaperImage">上传图片</view>
+      <view class="modal-btn sync" bindtap="syncEPaper" wx:if="{{epaperBmpUrl}}">同步</view>
     </view>
   </view>
 </view>

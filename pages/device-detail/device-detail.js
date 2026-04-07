@@ -259,63 +259,30 @@ Page({
   },
 
   showEPaperImage() {
-    let tapCount = this.data.tapCount + 1
-    this.setData({
-      tapCount: tapCount
-    })
-
-    // 清除之前的定时器
-    if (this.data.tapTimer) {
-      clearTimeout(this.data.tapTimer)
-    }
-
-    if (tapCount === 1) {
-      // 第一次点击，设置定时器等待双击
-      const timer = setTimeout(() => {
-        // 单击处理：展示图片
-        this.handleSingleTap()
-        this.setData({
-          tapCount: 0,
-          tapTimer: null
-        })
-      }, 300) // 300ms内判断是否双击
-      this.setData({
-        tapTimer: timer
-      })
-    } else if (tapCount === 2) {
-      // 第二次点击，处理双击
-      this.handleDoubleTap()
-      this.setData({
-        tapCount: 0,
-        tapTimer: null
-      })
-    }
+    // 单击处理：展示图片弹窗
+    this.handleSingleTap()
   },
 
   handleSingleTap() {
-    let imageUrl = this.data.storageData?.image_url
-    if (!imageUrl) {
-      wx.showToast({
-        title: '暂无图片',
-        icon: 'none'
-      })
-      return
+    let imageUrl = ''
+    if (this.data.storageData && this.data.storageData.image_url) {
+      imageUrl = this.data.storageData.image_url
     }
-    
-    // 如果是相对路径，拼接完整URL
     if (imageUrl && !imageUrl.startsWith('http')) {
       imageUrl = this.data.device_host + imageUrl
     }
     
-    console.log('图片URL:', imageUrl)
-    
-    wx.previewImage({
-      urls: [imageUrl],
-      current: imageUrl
+    this.setData({
+      epaperBmpUrl: imageUrl || '',
+      showEPaperModal: true
     })
   },
 
-  handleDoubleTap() {
+  chooseEPaperImage() {
+    this.setData({
+      showEPaperModal: false
+    })
+    
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -469,9 +436,13 @@ Page({
   },
 
   showWifiEditHint() {
+    let wifiSsid = ''
+    if (this.data.storageData && this.data.storageData.wifi && this.data.storageData.wifi.ssid) {
+      wifiSsid = this.data.storageData.wifi.ssid
+    }
     this.setData({
       showWifiModal: true,
-      wifiSsid: this.data.storageData?.wifi?.ssid || '',
+      wifiSsid: wifiSsid || '',
       wifiPassword: ''
     })
   },

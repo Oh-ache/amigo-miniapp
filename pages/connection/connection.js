@@ -1,4 +1,6 @@
 // connection.js
+const http = require('../../utils/http.js')
+
 Page({
   /**
    * 页面的初始数据
@@ -17,17 +19,24 @@ Page({
     services: [], // 蓝牙设备服务列表
     characteristics: {}, // 蓝牙设备特征值列表
     writeCharacteristic: null, // 可写特征值
-    notifyCharacteristic: null // 通知特征值
+    notifyCharacteristic: null, // 通知特征值
+    isWaitingForIP: false, // 是否正在等待IP信息
+    internalIp: null, // 保存解析到的内网IP
+    isWaitingForWebServer: false, // 是否正在等待Web服务器启动
+    macAddress: null // 保存MAC地址
   },
 
   /**
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    console.log('====== connection 页面加载 ======')
     // 初始化页面数据
     this.initPage()
     // 页面初始化时调用tab切换函数，传入0
     this.switchTabContent(0)
+    // 提前设置所有蓝牙相关监听器
+    this.setupAllBLEListeners()
   },
 
   /**
@@ -58,6 +67,55 @@ Page({
   onUnload() {
     // 页面卸载时关闭蓝牙连接
     this.closeBluetoothConnection()
+  },
+
+  /**
+   * 设置所有蓝牙相关监听器
+   */
+  setupAllBLEListeners() {
+    console.log('====== 设置所有蓝牙监听器 ======')
+    
+    // 1. 蓝牙特征值变化监听（最重要的）
+    console.log('设置 onBLECharacteristicValueChange 监听器')
+    wx.onBLECharacteristicValueChange((res) => {
+      console.log('========== 收到蓝牙特征值变化 ==========')
+      console.log('时间:', new Date().toLocaleTimeString())
+      console.log('完整响应:', res)
+      console.log('特征值UUID:', res.characteristicId)
+      console.log('服务UUID:', res.serviceId)
+      console.log('设备ID:', res.deviceId)
+      console.log('value数据类型:', typeof res.value)
+      console.log('value:', res.value)
+      
+      // 解析蓝牙返回的数据
+      this.parseBluetoothData(res.value)
+    })
+    
+    // 2. 蓝牙连接状态变化监听
+    console.log('设置 onBLEConnectionStateChange 监听器')
+    wx.onBLEConnectionStateChange((res) => {
+      console.log('========== 蓝牙连接状态变化 ==========')
+      console.log('连接状态:', res.connected ? '已连接' : '已断开')
+      console.log('设备ID:', res.deviceId)
+      console.log('完整响应:', res)
+    })
+    
+    // 3. 蓝牙设备发现监听
+    console.log('设置 onBluetoothDeviceFound 监听器')
+    wx.onBluetoothDeviceFound((res) => {
+      console.log('========== 发现蓝牙设备 ==========')
+      console.log('设备列表:', res.devices)
+    })
+    
+    // 4. 蓝牙适配器状态变化监听
+    console.log('设置 onBluetoothAdapterStateChange 监听器')
+    wx.onBluetoothAdapterStateChange((res) => {
+      console.log('========== 蓝牙适配器状态变化 ==========')
+      console.log('可用:', res.available)
+      console.log('正在搜索:', res.discovering)
+    })
+    
+    console.log('====== 所有蓝牙监听器设置完成 ======')
   },
 
   /**
@@ -93,7 +151,11 @@ Page({
       services: [],
       characteristics: {},
       writeCharacteristic: null,
-      notifyCharacteristic: null
+      notifyCharacteristic: null,
+      isWaitingForIP: false,
+      internalIp: null,
+      isWaitingForWebServer: false,
+      macAddress: null
     })
   },
 
@@ -459,10 +521,11 @@ Page({
           characteristics
         })
 
-        // 查找可写和通知特征值
+        // 查找可写特征值
+        let hasWriteCharacteristic = false
         res.characteristics.forEach(characteristic => {
           // 查找可写特征值（支持WRITE或WRITE_WITHOUT_RESPONSE属性）
-          if ((characteristic.properties.write || characteristic.properties.writeNoResponse) && !this.data.writeCharacteristic) {
+          if ((characteristic.properties.write || characteristic.properties.writeNoResponse) && !hasWriteCharacteristic) {
             this.setData({
               writeCharacteristic: {
                 deviceId,
@@ -470,20 +533,20 @@ Page({
                 characteristicId: characteristic.uuid
               }
             })
+            hasWriteCharacteristic = true
+            console.log('找到可写特征值:', characteristic.uuid)
           }
 
-          // 查找通知特征值（支持NOTIFY或INDICATE属性）
-          if ((characteristic.properties.notify || characteristic.properties.indicate) && !this.data.notifyCharacteristic) {
-            this.setData({
-              notifyCharacteristic: {
-                deviceId,
-                serviceId,
-                characteristicId: characteristic.uuid
-              }
-            })
-
-            // 启用通知
-            this.enableNotification(characteristic, serviceId)
+          // 对所有支持通知的特征值都启用通知
+          if (characteristic.properties.notify || characteristic.properties.indicate) {
+            console.log('发现支持通知的特征值:', characteristic.uuid)
+            this.enableNotification(characteristic, serviceId, deviceId)
+          }
+          
+          // 对可读的特征值也启用主动读取
+          if (characteristic.properties.read) {
+            console.log('发现可读特征值，开始定时读取:', characteristic.uuid)
+            this.startReadCharacteristic(characteristic, serviceId, deviceId)
           }
         })
       },
@@ -496,24 +559,291 @@ Page({
   /**
    * 启用通知
    */
-  enableNotification(characteristic, serviceId) {
+  enableNotification(characteristic, serviceId, deviceId) {
+    console.log('开始启用通知功能，characteristic:', characteristic, 'serviceId:', serviceId, 'deviceId:', deviceId)
+    
     wx.notifyBLECharacteristicValueChange({
-      deviceId: this.data.selectedBluetoothDevice.deviceId,
+      deviceId: deviceId,
       serviceId: serviceId,
       characteristicId: characteristic.uuid,
       state: true,
       success: () => {
-        console.log('通知功能已启用:', characteristic.uuid)
-
-        // 监听特征值变化
-        wx.onBLECharacteristicValueChange((res) => {
-          console.log('特征值变化:', res)
-          // 这里可以处理接收到的数据
-        })
+        console.log('通知功能已成功启用:', characteristic.uuid)
       },
       fail: (err) => {
         console.error('启用通知功能失败:', err)
       }
+    })
+  },
+
+  /**
+   * 开始定时读取特征值
+   */
+  startReadCharacteristic(characteristic, serviceId, deviceId) {
+    console.log('开始定时读取特征值:', characteristic.uuid)
+    
+    // 保存定时器引用
+    if (!this.readTimers) {
+      this.readTimers = []
+    }
+    
+    // 每1秒读取一次，持续30秒
+    let readCount = 0
+    const timer = setInterval(() => {
+      if (readCount >= 30) {
+        console.log('停止定时读取特征值:', characteristic.uuid)
+        clearInterval(timer)
+        return
+      }
+      
+      readCount++
+      console.log(`读取特征值 ${readCount}/30:`, characteristic.uuid)
+      
+      wx.readBLECharacteristicValue({
+        deviceId: deviceId,
+        serviceId: serviceId,
+        characteristicId: characteristic.uuid,
+        success: (res) => {
+          console.log('读取特征值成功:', res)
+          if (res.value) {
+            this.parseBluetoothData(res.value)
+          }
+        },
+        fail: (err) => {
+          console.log('读取特征值失败:', err)
+        }
+      })
+    }, 1000)
+    
+    this.readTimers.push(timer)
+  },
+
+  /**
+   * 解析蓝牙返回的数据
+   * @param {ArrayBuffer} buffer 蓝牙返回的数据
+   */
+  parseBluetoothData(buffer) {
+    try {
+      console.log('开始解析蓝牙数据...')
+      console.log('buffer类型:', typeof buffer)
+      console.log('buffer:', buffer)
+      
+      // 将 ArrayBuffer 转换为字符串
+      const dataString = this.arrayBufferToString(buffer)
+      console.log('转换后的字符串:', dataString)
+      console.log('字符串长度:', dataString.length)
+
+      // 只有在没有获取到IP时才解析
+      if (!this.data.internalIp) {
+        // 尝试多种方式匹配 IP 地址
+        let internalIp = null
+        
+        // 方式1: 匹配 "WiFi连接成功,IP:192.168.31.112"
+        const ipMatch1 = dataString.match(/IP:\s*([\d.]+)/)
+        if (ipMatch1 && ipMatch1[1]) {
+          internalIp = ipMatch1[1]
+          console.log('方式1匹配到IP:', internalIp)
+        }
+        
+        // 方式2: 直接匹配 IP 地址格式
+        if (!internalIp) {
+          const ipMatch2 = dataString.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/)
+          if (ipMatch2 && ipMatch2[1]) {
+            internalIp = ipMatch2[1]
+            console.log('方式2匹配到IP:', internalIp)
+          }
+        }
+        
+        // 方式3: 检查是否包含 "WiFi连接成功" 关键词
+        const hasWifiSuccess = dataString.includes('WiFi连接成功') || 
+                               dataString.includes('wifi连接成功') ||
+                               dataString.includes('WIFI连接成功')
+        
+        console.log('是否包含WiFi连接成功:', hasWifiSuccess)
+        
+        if (internalIp) {
+          console.log('解析到的内网IP:', internalIp)
+          
+          // 获取 MAC 地址（从蓝牙设备信息中）
+          const macAddress = (this.data.selectedBluetoothDevice && this.data.selectedBluetoothDevice.deviceId) || 'unknown'
+          console.log('MAC地址:', macAddress)
+          
+          // 保存 IP 和 MAC 地址
+          this.setData({
+            internalIp: internalIp,
+            macAddress: macAddress
+          })
+          
+          // 清除超时定时器
+          if (this.timeoutTimer) {
+            clearTimeout(this.timeoutTimer)
+          }
+          
+          // 更新loading提示
+          wx.showLoading({
+            title: '连接设备中...',
+            mask: true
+          })
+          
+          // 开始轮询心跳接口
+          this.pollHeartbeat()
+        } else {
+          console.log('未解析到IP地址，数据内容:', dataString)
+        }
+      }
+    } catch (err) {
+      console.error('解析蓝牙数据失败:', err)
+      console.error('错误堆栈:', err.stack)
+    }
+  },
+
+  /**
+   * 将 ArrayBuffer 转换为字符串
+   * @param {ArrayBuffer} buffer 要转换的 ArrayBuffer
+   * @returns {string} 转换后的字符串
+   */
+  arrayBufferToString(buffer) {
+    const uint8Array = new Uint8Array(buffer)
+    let result = ''
+    for (let i = 0; i < uint8Array.length; i++) {
+      result += String.fromCharCode(uint8Array[i])
+    }
+    return result
+  },
+
+  /**
+   * 处理设备信息，调用内网接口并上传数据
+   * @param {string} internalIp 内网 IP
+   * @param {string} macAddress MAC 地址
+   */
+  processDeviceInfo(internalIp, macAddress) {
+    const deviceHost = `http://${internalIp}`
+    
+    // 并行请求 /resource 和 /storage 接口
+    Promise.all([
+      this.getDeviceResource(deviceHost),
+      this.getDeviceStorage(deviceHost)
+    ]).then(([resourceData, storageData]) => {
+      console.log('获取设备数据成功:', { resourceData, storageData })
+      
+      // 获取当前用户 ID
+      const app = getApp()
+      const userInfo = wx.getStorageSync('userInfo') || app.userInfo
+      const userId = (userInfo && userInfo.user_id) || 0
+      
+      // 获取 bmp 图片地址
+      let bmpImage = ''
+      if (storageData && storageData.image_url) {
+        bmpImage = storageData.image_url
+        if (bmpImage && !bmpImage.startsWith('http')) {
+          bmpImage = deviceHost + bmpImage
+        }
+      }
+      
+      // 封装最终数据
+      const finalData = {
+        name: 'ESP32S3',
+        user_id: userId,
+        mac_address: macAddress,
+        internal_ip: internalIp,
+        bmp_image: bmpImage,
+        is_running: 1,
+        extra_data: JSON.stringify({
+          resource: resourceData,
+          storage: storageData
+        })
+      }
+      
+      console.log('封装的最终数据:', finalData)
+      
+      // 调用后端接口上传数据
+      this.uploadDeviceData(finalData)
+    }).catch(err => {
+      console.error('获取设备数据失败:', err)
+      wx.showToast({
+        title: '获取设备信息失败',
+        icon: 'none'
+      })
+    })
+  },
+
+  /**
+   * 获取设备 /resource 接口数据
+   * @param {string} deviceHost 设备主机地址
+   * @returns {Promise} 返回 Promise
+   */
+  getDeviceResource(deviceHost) {
+    return new Promise((resolve, reject) => {
+      wx.request({
+        url: `${deviceHost}/resource`,
+        method: 'GET',
+        timeout: 10000,
+        success: (res) => {
+          console.log('获取 /resource 成功:', res.data)
+          resolve(res.data)
+        },
+        fail: (err) => {
+          console.error('获取 /resource 失败:', err)
+          reject(err)
+        }
+      })
+    })
+  },
+
+  /**
+   * 获取设备 /storage 接口数据
+   * @param {string} deviceHost 设备主机地址
+   * @returns {Promise} 返回 Promise
+   */
+  getDeviceStorage(deviceHost) {
+    return new Promise((resolve, reject) => {
+      wx.request({
+        url: `${deviceHost}/storage`,
+        method: 'GET',
+        timeout: 10000,
+        success: (res) => {
+          console.log('获取 /storage 成功:', res.data)
+          resolve(res.data)
+        },
+        fail: (err) => {
+          console.error('获取 /storage 失败:', err)
+          reject(err)
+        }
+      })
+    })
+  },
+
+  /**
+   * 上传设备数据到后端
+   * @param {Object} data 设备数据
+   */
+  uploadDeviceData(data) {
+    wx.showLoading({
+      title: '上传中...',
+      mask: true
+    })
+    
+    http.post('/api/device/add', data).then(res => {
+      wx.hideLoading()
+      console.log('设备数据上传成功:', res)
+      wx.showToast({
+        title: '配网成功',
+        icon: 'success'
+      })
+      
+      // 配网成功后跳转到设备页面
+      setTimeout(() => {
+        wx.switchTab({
+          url: '/pages/device/device'
+        })
+      }, 1500)
+    }).catch(err => {
+      wx.hideLoading()
+      console.error('设备数据上传失败:', err)
+      wx.showToast({
+        title: '上传设备信息失败',
+        icon: 'none'
+      })
     })
   },
 
@@ -595,7 +925,7 @@ Page({
 
     // 构造发送数据（WiFi账号和密码用逗号分隔）
     const data = `${this.data.wifiSSID},${this.data.wifiPassword}`
-    console.log(data)
+    console.log('准备发送的WiFi信息:', data)
     const buffer = new ArrayBuffer(data.length)
     const dataView = new DataView(buffer)
     for (let i = 0; i < data.length; i++) {
@@ -604,8 +934,34 @@ Page({
 
     // 发送数据到蓝牙设备
     this.setData({
-      isSending: true
+      isSending: true,
+      isWaitingForIP: true
     })
+
+    // 显示等待提示
+    wx.showLoading({
+      title: '等待设备连接WiFi...',
+      mask: true
+    })
+
+    // 设置30秒超时
+    const timeoutTimer = setTimeout(() => {
+      if (this.data.isWaitingForIP) {
+        wx.hideLoading()
+        this.setData({
+          isSending: false,
+          isWaitingForIP: false
+        })
+        wx.showModal({
+          title: '提示',
+          content: '等待设备响应超时，请检查设备是否正常工作',
+          showCancel: false
+        })
+      }
+    }, 30000)
+
+    // 保存定时器引用以便后续清除
+    this.timeoutTimer = timeoutTimer
 
     // 使用获取到的特征值发送数据
     const { deviceId, serviceId, characteristicId } = this.data.writeCharacteristic
@@ -615,19 +971,22 @@ Page({
       characteristicId: characteristicId,
       value: buffer,
       success: () => {
-        console.log('WiFi信息发送成功')
+        console.log('WiFi信息发送成功，等待设备返回IP信息...')
         this.setData({
           isSending: false
         })
-        wx.showToast({
-          title: '发送成功',
-          icon: 'success'
-        })
+        // 不关闭loading，继续等待IP信息
       },
       fail: (err) => {
         console.error('发送WiFi信息失败:', err)
+        // 清除超时定时器
+        if (this.timeoutTimer) {
+          clearTimeout(this.timeoutTimer)
+        }
+        wx.hideLoading()
         this.setData({
-          isSending: false
+          isSending: false,
+          isWaitingForIP: false
         })
         wx.showToast({
           title: '发送失败',
@@ -642,6 +1001,69 @@ Page({
    */
   sendWiFiInfoToDevice() {
     this.sendWiFiInfo()
+  },
+
+  /**
+   * 轮询心跳接口
+   */
+  pollHeartbeat() {
+    const deviceHost = `http://${this.data.internalIp}`
+    console.log('开始轮询 heartbeat 接口:', `${deviceHost}/heartbeat`)
+    
+    const startTime = Date.now()
+    const maxWaitTime = 5000 // 最大等待5秒
+    const pollInterval = 500 // 每500ms轮询一次
+    
+    const poll = () => {
+      const elapsed = Date.now() - startTime
+      if (elapsed >= maxWaitTime) {
+        console.error('心跳轮询超时')
+        wx.hideLoading()
+        wx.showToast({
+          title: '连接设备超时',
+          icon: 'none'
+        })
+        return
+      }
+      
+      console.log(`轮询心跳 ${Math.round(elapsed / 1000)}s/${maxWaitTime / 1000}s`)
+      
+      wx.request({
+        url: `${deviceHost}/heartbeat`,
+        method: 'GET',
+        timeout: 3000,
+        success: (res) => {
+          console.log('heartbeat 接口返回:', res)
+          
+          // 检查返回是否为 "ok"
+          let isOk = false
+          if (res.data === 'ok' || res.data === 'OK') {
+            isOk = true
+          } else if (typeof res.data === 'string' && res.data.toLowerCase() === 'ok') {
+            isOk = true
+          }
+          
+          if (isOk) {
+            console.log('heartbeat 检查通过')
+            wx.hideLoading()
+            
+            // 开始调用 /resource 和 /storage 接口
+            this.processDeviceInfo(this.data.internalIp, this.data.macAddress)
+          } else {
+            // 返回但不是ok，继续轮询
+            setTimeout(poll, pollInterval)
+          }
+        },
+        fail: (err) => {
+          console.log('心跳请求失败，继续轮询:', err)
+          // 请求失败，继续轮询
+          setTimeout(poll, pollInterval)
+        }
+      })
+    }
+    
+    // 开始轮询
+    poll()
   }
 })
 

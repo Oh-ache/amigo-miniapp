@@ -25,9 +25,11 @@ App({
     const env = wx.getStorageSync('env') || 'development'
 
     const baseUrls = {
-      development: 'http://192.168.31.62:9090',
-      testing: 'http://192.168.31.62:9090',
-      production: 'https://api.example.com'
+      // development: 'http://192.168.31.62:9090',
+      // testing: 'http://192.168.31.62:9090',
+      development: 'https://amigo-api.blestgirl.top',
+      testing: 'https://amigo-api.blestgirl.top',
+      production: 'https://amigo-api.blestgirl.top'
     }
 
     return baseUrls[env] || baseUrls.development

@@ -145,7 +145,7 @@ Page({
   loginToServer(code) {
     const app = getApp()
     // 调用服务器登录接口
-    post('/api/user/login_miniapp', {
+    post('/api/user/third_login', {
       code: code,
       app_type: app.globalData.app_type
     }).then(res => {

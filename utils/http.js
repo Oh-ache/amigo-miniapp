@@ -177,18 +177,25 @@ const request = (options) => {
     ...options
   }
 
-  // 添加Authorization请求头
-  if (token) {
-    defaultOptions.header['Authorization'] = `Bearer ${token}`
-  }
-
-  // 合并用户自定义请求头
+  // 合并请求头：先用户自定义，再我们的设置（确保我们的设置优先级更高）
+  let finalHeader = {}
+  
+  // 先添加用户自定义请求头
   if (options.header) {
-    defaultOptions.header = {
-      ...defaultOptions.header,
-      ...options.header
-    }
+    finalHeader = { ...options.header }
   }
+  
+  // 确保content-type存在
+  if (!finalHeader['content-type'] && !finalHeader['Content-Type']) {
+    finalHeader['content-type'] = 'application/json'
+  }
+  
+  // 添加Authorization请求头（大写，确保与后端一致）
+  if (token) {
+    finalHeader['Authorization'] = `Bearer ${token}`
+  }
+  
+  defaultOptions.header = finalHeader
 
   // 处理请求路径
   let url = defaultOptions.url
@@ -307,15 +314,20 @@ const get = (url, params = {}, options = {}) => {
  * @returns {Promise} 返回 Promise 对象
  */
 const post = (url, data = {}, options = {}) => {
+  // 合并 header，content-type 可以被 request 函数覆盖
+  const mergedOptions = {
+    ...options,
+    header: {
+      'content-type': 'application/json',
+      ...options.header
+    }
+  }
+  
   return request({
     url,
     method: 'POST',
     data,
-    header: {
-      'content-type': 'application/json',
-      ...options.header
-    },
-    ...options
+    ...mergedOptions
   })
 }
 
@@ -327,15 +339,20 @@ const post = (url, data = {}, options = {}) => {
  * @returns {Promise} 返回 Promise 对象
  */
 const put = (url, data = {}, options = {}) => {
+  // 合并 header，content-type 可以被 request 函数覆盖
+  const mergedOptions = {
+    ...options,
+    header: {
+      'content-type': 'application/json',
+      ...options.header
+    }
+  }
+  
   return request({
     url,
     method: 'PUT',
     data,
-    header: {
-      'content-type': 'application/json',
-      ...options.header
-    },
-    ...options
+    ...mergedOptions
   })
 }
 
@@ -392,7 +409,7 @@ const downloadFile = (url, options = {}) => {
     ...options.header
   }
 
-  // 添加Authorization请求头
+  // 添加Authorization请求头（大写，确保与后端一致）
   if (token) {
     header['Authorization'] = `Bearer ${token}`
   }
