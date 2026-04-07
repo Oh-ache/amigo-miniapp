@@ -7,8 +7,11 @@ Page({
    * 页面的初始数据
    */
   data: {
+    currentTab: 0, // 0:微信登录 1:密码登录
     userInfo: {}, // 用户信息
-    hasUserInfo: false // 是否已获取用户信息
+    hasUserInfo: false, // 是否已获取用户信息
+    username: '', // 用户名
+    password: '' // 密码
   },
 
   /**
@@ -26,52 +29,24 @@ Page({
   },
 
   /**
-   * 生命周期函数--监听页面初次渲染完成
+   * 切换登录方式
    */
-  onReady() {
-
+  switchTab(e) {
+    const tab = parseInt(e.currentTarget.dataset.tab)
+    this.setData({
+      currentTab: tab
+    })
   },
 
   /**
-   * 生命周期函数--监听页面显示
+   * 输入框变化
    */
-  onShow() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面隐藏
-   */
-  onHide() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面卸载
-   */
-  onUnload() {
-
-  },
-
-  /**
-   * 页面相关事件处理函数--监听用户下拉动作
-   */
-  onPullDownRefresh() {
-
-  },
-
-  /**
-   * 页面上拉触底事件的处理函数
-   */
-  onReachBottom() {
-
-  },
-
-  /**
-   * 用户点击右上角分享
-   */
-  onShareAppMessage() {
-
+  onInputChange(e) {
+    const field = e.currentTarget.dataset.field
+    const value = e.detail.value
+    this.setData({
+      [field]: value
+    })
   },
 
   /**
@@ -105,6 +80,41 @@ Page({
           icon: 'none'
         })
       }
+    })
+  },
+
+  /**
+   * 密码登录
+   */
+  loginWithPassword() {
+    const { username, password } = this.data
+    
+    if (!username || !password) {
+      wx.showToast({
+        title: '请输入用户名和密码',
+        icon: 'none'
+      })
+      return
+    }
+
+    wx.showLoading({
+      title: '登录中...'
+    })
+
+    // 调用密码登录接口
+    post('/api/user/login', {
+      username: username,
+      password: password
+    }).then(res => {
+      console.log('密码登录返回结果:', res)
+      this.handleLoginSuccess(res)
+    }).catch(err => {
+      console.error('密码登录失败:', err)
+      wx.hideLoading()
+      wx.showToast({
+        title: '登录失败',
+        icon: 'none'
+      })
     })
   },
 
@@ -150,34 +160,7 @@ Page({
       app_type: app.globalData.app_type
     }).then(res => {
       console.log('登录接口返回结果:', res)
-
-      // 隐藏加载提示
-      wx.hideLoading()
-
-      // 保存登录状态
-      wx.setStorageSync('isLoggedIn', true)
-
-      // 保存用户信息和token到全局变量和本地存储
-      const userInfo = {
-        user_id: res.data.user_id,
-        mobile: res.data.mobile,
-        username: res.data.username,
-        avatar: res.data.avatar,
-        create_time: res.data.create_time
-      }
-
-      app.setUserInfo(userInfo)
-      app.setToken(res.data.token)
-
-      // 跳转到连接页面（默认tab）
-      wx.switchTab({
-        url: '/pages/connection/connection'
-      })
-
-      wx.showToast({
-        title: '登录成功',
-        icon: 'success'
-      })
+      this.handleLoginSuccess(res)
     }).catch(err => {
       console.error('登录接口调用失败:', err)
       wx.hideLoading()
@@ -186,6 +169,39 @@ Page({
         icon: 'none'
       })
     })
+  },
+
+  /**
+   * 处理登录成功
+   */
+  handleLoginSuccess(res) {
+    // 隐藏加载提示
+    wx.hideLoading()
+
+    // 保存登录状态
+    wx.setStorageSync('isLoggedIn', true)
+
+    // 保存用户信息和token到全局变量和本地存储
+    const userInfo = {
+      user_id: res.data.user_id,
+      mobile: res.data.mobile,
+      username: res.data.username,
+      avatar: res.data.avatar,
+      create_time: res.data.create_time
+    }
+
+    const app = getApp()
+    app.setUserInfo(userInfo)
+    app.setToken(res.data.token)
+
+    // 跳转到连接页面
+    wx.switchTab({
+      url: '/pages/connection/connection'
+    })
+
+    wx.showToast({
+      title: '登录成功',
+      icon: 'success'
+    })
   }
 })
-

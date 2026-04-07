@@ -1,16 +1,6 @@
 <view class="container">
-  <!-- 连接方式选择 -->
-  <view class="connection-tabs">
-    <view class="tab-item {{currentTab === '0' ? 'active' : ''}}" bindtap="switchTab" data-tab="0" id="bluetooth-tab">
-      <text>蓝牙连接</text>
-    </view>
-    <view class="tab-item {{currentTab === '1' ? 'active' : ''}}" bindtap="switchTab" data-tab="1" id="wifi-tab">
-      <text>WiFi连接</text>
-    </view>
-  </view>
-
   <!-- 蓝牙连接内容 -->
-  <view class="connection-content" id="bluetoothContent" style="display: {{currentTab === '0' ? 'block' : 'none'}};">
+  <view class="connection-content">
     <view class="bluetooth-section">
       <!-- 顶部操作栏 -->
       <view class="top-bar">
@@ -79,15 +69,4 @@
       </view>
     </view>
   </view>
-
-  <!-- WiFi连接内容 -->
-  <view class="connection-content" id="wifiContent" style="display: {{currentTab === '1' ? 'block' : 'none'}};">
-    <view class="wifi-section">
-      <view class="section-title">WiFi连接</view>
-      <view class="info-text">
-        <text>123</text>
-      </view>
-    </view>
-  </view>
 </view>
-

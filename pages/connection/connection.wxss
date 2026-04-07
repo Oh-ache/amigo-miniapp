@@ -5,58 +5,14 @@
   background-color: #f5f5f5;
 }
 
-/* 连接方式选择 */
-.connection-tabs {
-  display: flex;
-  background-color: #fff;
-  border-bottom: 1rpx solid #e5e5e5;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  height: 100rpx;
-  align-items: center;
-}
-
-.tab-item {
-  flex: 1;
-  text-align: center;
-  font-size: 32rpx;
-  color: #666;
-  position: relative;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.3s ease;
-}
-
-.tab-item.active {
-  color: #667eea !important;
-  font-weight: bold;
-}
-
-.tab-item.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80rpx;
-  height: 4rpx;
-  background-color: #667eea;
-  border-radius: 2rpx 2rpx 0 0;
-}
-
 /* 连接内容区域 */
 .connection-content {
-  padding: 130rpx 0 20rpx;
+  padding: 30rpx 0 20rpx;
   min-height: 100vh;
   box-sizing: border-box;
 }
 
-.bluetooth-section, .wifi-section {
+.bluetooth-section {
   background-color: #fff;
   border-radius: 0;
   padding: 0 20rpx 20rpx;
@@ -289,10 +245,6 @@
   font-size: 28rpx;
 }
 
-.wifi-section {
-  margin-top: 20rpx;
-}
-
 .info-text {
   text-align: center;
   padding: 20rpx 0;
@@ -302,19 +254,11 @@
 
 /* 响应式设计 */
 @media screen and (max-width: 375px) {
-  .connection-tabs {
-    height: 90rpx;
-  }
-
   .connection-content {
-    padding: 120rpx 0 15rpx;
+    padding: 20rpx 0 15rpx;
   }
 
-  .tab-item {
-    font-size: 30rpx;
-  }
-
-  .bluetooth-section, .wifi-section {
+  .bluetooth-section {
     padding: 0 15rpx 15rpx;
   }
 
@@ -370,4 +314,3 @@
     padding: 18rpx 30rpx;
   }
 }
-

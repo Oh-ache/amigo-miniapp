@@ -18,7 +18,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 100rpx;
+  margin-bottom: 60rpx;
 }
 
 .logo-box {
@@ -47,14 +47,57 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+/* Tab切换栏 */
+.login-tabs {
+  display: flex;
+  background-color: rgba(255, 255, 255, 0.15);
+  border-radius: 50rpx;
+  padding: 8rpx;
+  width: 100%;
+  max-width: 400rpx;
+  margin-bottom: 40rpx;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: 40rpx;
+  transition: all 0.3s ease;
+}
+
+.tab-item.active {
+  background-color: white;
+}
+
+.tab-text {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+}
+
+.tab-item.active .tab-text {
+  color: #667eea;
+  font-weight: bold;
+}
+
 /* 登录内容区域 */
 .login-content {
   padding: 0;
   width: 100%;
   max-width: 400rpx;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
+}
+
+.login-content.show {
+  display: flex;
+}
+
+.login-content.hide {
+  display: none;
 }
 
 /* 授权登录按钮样式 */
@@ -73,6 +116,72 @@
   border: none;
 }
 
+/* 输入区域样式 */
+.input-section {
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.15);
+  border-radius: 20rpx;
+  padding: 30rpx;
+  margin-bottom: 30rpx;
+  box-sizing: border-box;
+}
+
+.input-item {
+  margin-bottom: 25rpx;
+}
+
+.input-item:last-child {
+  margin-bottom: 0;
+}
+
+.input-label {
+  font-size: 28rpx;
+  color: #333;
+  margin-bottom: 10rpx;
+  display: block;
+  font-weight: 500;
+}
+
+.input-field {
+  width: 100%;
+  padding: 25rpx;
+  border: 2rpx solid #e5e5e5;
+  border-radius: 10rpx;
+  font-size: 30rpx;
+  color: #333;
+  box-sizing: border-box;
+  height: 90rpx;
+  line-height: 40rpx;
+  background-color: #f8f9fa;
+}
+
+.input-field:focus {
+  border-color: #667eea;
+  background-color: white;
+}
+
+/* 登录按钮样式 */
+.login-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50rpx;
+  padding: 25rpx;
+  font-size: 32rpx;
+  font-weight: bold;
+  box-shadow: 0 5rpx 20rpx rgba(102, 126, 234, 0.4);
+}
+
+.login-btn:disabled {
+  background: #ccc;
+  color: #999;
+  box-shadow: none;
+}
+
+.login-btn::after {
+  border: none;
+}
+
 /* 按钮文字样式 */
 .btn-text {
   font-weight: bold;
@@ -85,7 +194,7 @@
   }
 
   .logo-section {
-    margin-bottom: 80rpx;
+    margin-bottom: 50rpx;
   }
 
   .logo {
@@ -93,9 +202,22 @@
     height: 140rpx;
   }
 
-  .login-content {
-    padding: 40rpx 30rpx;
+  .login-tabs {
     max-width: 350rpx;
   }
-}
 
+  .login-content {
+    max-width: 350rpx;
+  }
+
+  .input-section {
+    padding: 25rpx;
+  }
+
+  .input-field {
+    font-size: 28rpx;
+    padding: 20rpx;
+    height: 80rpx;
+    line-height: 35rpx;
+  }
+}
